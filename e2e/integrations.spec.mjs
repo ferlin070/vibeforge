@@ -242,6 +242,8 @@ test("responsive visual audit captures local synthetic screens", async ({
       "mission",
       "quality",
       "agents",
+      "repository",
+      "new",
     ]) {
       await page.goto("/?view=" + view);
       await expect(page.locator("#main-content")).toBeVisible();
@@ -279,7 +281,7 @@ test("responsive visual audit captures local synthetic screens", async ({
     }
   }
   console.log("VF_LAYOUT " + JSON.stringify(results));
-  expect(results).toHaveLength(18);
+  expect(results).toHaveLength(24);
   expect(results.filter((result) => result.overflow)).toEqual([]);
 });
 
@@ -1004,6 +1006,31 @@ test("failed cloud logout preserves local sign-out and projects", async ({
   await page.reload();
   await expect(
     page.getByRole("heading", { name: "Welcome back" }),
+  ).toBeVisible();
+  expect(await stored(page)).toEqual([approved]);
+});
+
+test("repository quick scan keeps optional settings accessible", async ({
+  page,
+}) => {
+  await page.goto("/?view=repository");
+  const scan = page.getByRole("region", { name: "Repository scan" });
+  await expect(scan.getByLabel("GitHub repository")).toBeVisible();
+  await expect(scan.getByLabel("Branch name (optional)")).not.toBeVisible();
+  await expect(
+    scan.getByRole("button", { name: "Scan repository ↗" }),
+  ).toBeDisabled();
+  await scan.getByLabel("GitHub repository").fill("example/fixture");
+  await expect(
+    scan.getByRole("button", { name: "Scan repository ↗" }),
+  ).toBeEnabled();
+  await scan.getByText("Branch and private repository settings").click();
+  await scan.getByLabel("Branch name (optional)").fill("test-branch");
+  await expect(scan.getByLabel("Branch name (optional)")).toHaveValue(
+    "test-branch",
+  );
+  await expect(
+    page.getByRole("region", { name: "Inventory status" }),
   ).toBeVisible();
   expect(await stored(page)).toEqual([approved]);
 });

@@ -18,7 +18,10 @@ export default function Repository({
     [msg, setMsg] = useState("");
   if (!project)
     return (
-      <section className="panel">
+      <section className="panel repo-empty">
+        <span className="repo-icon" aria-hidden="true">
+          ⌘
+        </span>
         <h1>Repository intelligence</h1>
         <p>Create a project to attach a GitHub inventory.</p>
         <button onClick={newProject}>Create project</button>
@@ -76,70 +79,128 @@ export default function Repository({
   };
   return (
     <>
-      <div className="eyebrow">EXISTING PROJECTS</div>
-      <h1>GitHub Repository Intelligence</h1>
-      <p>
-        Read-only repository inventory. No code execution, commits or automatic
-        changes.
-      </p>
-      <section className="panel">
-        <label>
-          Active project
-          <select
-            value={selected}
-            onChange={(e) => select(e.target.value)}
-            disabled={busy}
+      <header className="repo-hero">
+        <div>
+          <div className="eyebrow">DEVELOPMENT WORKSPACE / GITHUB</div>
+          <h1>GitHub Repository Intelligence</h1>
+          <p>
+            Understand your codebase before planning the next change. Scan
+            metadata and captured file paths without modifying the repository.
+          </p>
+        </div>
+        <span className="repo-badge">Read-only access</span>
+      </header>
+      <div className="repo-layout">
+        <section className="panel repo-connect" aria-label="Repository scan">
+          <div className="eyebrow">01 / CONNECT</div>
+          <h2>Scan a repository</h2>
+          <p>Choose a project and paste the GitHub repository link.</p>
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!busy && repo.trim()) scan();
+            }}
           >
-            {projects.map((p) => (
-              <option value={p.id} key={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          GitHub repository
-          <input
-            placeholder="owner/repository or https://github.com/owner/repository"
-            value={repo}
-            onChange={(e) => setRepo(e.target.value)}
-            disabled={busy}
-          />
-        </label>
-        <label>
-          Branch name (optional)
-          <input
-            value={branch}
-            onChange={(e) => setBranch(e.target.value)}
-            placeholder="Default branch, or e.g. audit/rc2-phase1"
-            maxLength={255}
-            disabled={busy}
-          />
-        </label>
-        <small>
-          Leave blank for the repository default. The scan resolves an exact
-          branch to a commit before reading the tree.
-        </small>
-        <label>
-          Optional GitHub read-only token for private repos
-          <input
-            type="password"
-            autoComplete="off"
-            value={token}
-            onChange={(e) => setToken(e.target.value)}
-            disabled={busy}
-          />
-        </label>
-        <p>
-          Use a fine-grained token with read-only Contents access. Tokens are
-          not persisted. Inventory may include private file names; saved locally
-          and included in cloud snapshots if you save one.
-        </p>
-        <button onClick={scan} disabled={busy || !repo.trim()}>
-          {busy ? "Scanning…" : "Scan repository ↗"}
-        </button>
-        <p role="status">{msg}</p>
-      </section>
+            <label>
+              Active project
+              <select
+                value={selected}
+                onChange={(e) => select(e.target.value)}
+                disabled={busy}
+              >
+                {projects.map((p) => (
+                  <option value={p.id} key={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              GitHub repository
+              <input
+                required
+                placeholder="owner/repository"
+                value={repo}
+                onChange={(e) => setRepo(e.target.value)}
+                disabled={busy}
+              />
+            </label>
+            <details>
+              <summary>Branch and private repository settings</summary>
+              <label>
+                Branch name (optional)
+                <input
+                  value={branch}
+                  onChange={(e) => setBranch(e.target.value)}
+                  placeholder="Default branch"
+                  maxLength={255}
+                  disabled={busy}
+                />
+              </label>
+              <small>
+                Leave blank for the default branch. Each scan resolves an exact
+                commit before reading the tree.
+              </small>
+              <label>
+                Optional GitHub read-only token for private repos
+                <input
+                  type="password"
+                  autoComplete="off"
+                  value={token}
+                  onChange={(e) => setToken(e.target.value)}
+                  disabled={busy}
+                />
+              </label>
+              <p>
+                Use a fine-grained token with read-only Contents access. Tokens
+                are not persisted.
+              </p>
+            </details>
+            <div className="repo-action">
+              <button disabled={busy || !repo.trim()}>
+                {busy ? "Scanning…" : "Scan repository ↗"}
+              </button>
+              <small>Public or authorized private repositories</small>
+            </div>
+            {busy && <div className="loading-track" aria-hidden="true" />}
+            <p role="status">{msg}</p>
+          </form>
+        </section>
+        <aside className="panel repo-guide" aria-label="Scan guide">
+          <div className="eyebrow">02 / REVIEW</div>
+          <h2>What you will get</h2>
+          <ol>
+            <li>
+              <strong>Technology overview</strong>
+              <small>Stack signals and detected dependencies</small>
+            </li>
+            <li>
+              <strong>Readiness signals</strong>
+              <small>Review indicators and suggested next steps</small>
+            </li>
+            <li>
+              <strong>Searchable file inventory</strong>
+              <small>Captured paths and a downloadable JSON report</small>
+            </li>
+          </ol>
+          <div className="repo-note">
+            <strong>No code execution or commits</strong>
+            <p>
+              Inventory may include private file names. It is saved locally and
+              included in cloud snapshots if you save one.
+            </p>
+          </div>
+        </aside>
+      </div>
+      {!result && (
+        <section className="panel repo-empty" aria-label="Inventory status">
+          <span className="repo-icon" aria-hidden="true">
+            ▤
+          </span>
+          <h2>Your inventory will appear here</h2>
+          <p>Scan a repository to explore its captured structure.</p>
+        </section>
+      )}
       {result && (
         <>
           <div className="stats studioStats">
@@ -155,20 +216,39 @@ export default function Repository({
               </article>
             ))}
           </div>
-          <section className="panel">
-            <h2>{result.repo}</h2>
+          <section className="panel repo-results">
+            <div className="eyebrow">03 / RESULTS</div>
+            <div className="sectionhead">
+              <h2>{result.repo}</h2>
+              <button className="ghost" onClick={download}>
+                Export inventory JSON
+              </button>
+            </div>
             <p>{result.description}</p>
-            <small>
+            <small className="repo-commit">
               {result.branch} · {result.sha} · {result.scannedAt}
             </small>
             <h3>Detected stack</h3>
-            <p>{result.stack.join(" · ") || "Unknown"}</p>
+            <div className="repo-tags">
+              {result.stack.length ? (
+                result.stack.map((item, index) => (
+                  <span key={index}>{item}</span>
+                ))
+              ) : (
+                <span>Unknown</span>
+              )}
+            </div>
             <h3>Readiness signals</h3>
-            {Object.entries(result.signals).map(([k, v]) => (
-              <p key={k}>
-                {v ? "✓" : "○"} {k}: {v ? "Detected" : "Not detected"}
-              </p>
-            ))}
+            <div className="repo-signals">
+              {Object.entries(result.signals).map(([k, v]) => (
+                <div key={k}>
+                  <span>{k}</span>
+                  <small className={v ? "gate-ok" : "gate-pending"}>
+                    {v ? "Detected" : "Not detected"}
+                  </small>
+                </div>
+              ))}
+            </div>
             <h3>Review recommendations</h3>
             {result.suggestions.map((x) => (
               <p key={x}>{x}</p>
@@ -177,7 +257,6 @@ export default function Repository({
             {result.limitations.map((x) => (
               <p key={x}>{x}</p>
             ))}
-            <button onClick={download}>Export inventory JSON</button>
           </section>
           <section className="panel studioPanel">
             <h2>File inventory</h2>

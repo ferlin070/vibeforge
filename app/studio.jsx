@@ -441,7 +441,8 @@ export default function Studio({
           <div className="twocol">
             {managed ? (
               <p>
-                Private pilot. Server key only; owner approval and login required.
+                Private pilot. Server key only; owner approval and login
+                required.
               </p>
             ) : (
               <label>

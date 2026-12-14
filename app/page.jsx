@@ -648,7 +648,9 @@ export default function Home() {
           </select>
         </label>
         <p>
-          {t("Navigation, quick start and operations; other modules in English.")}
+          {t(
+            "Navigation, quick start and operations; other modules in English.",
+          )}
         </p>
         <div className="local">
           <i /> {t(session ? "Cloud session active" : "Local-first mode")}
@@ -900,7 +902,9 @@ export default function Home() {
             <>
               <div className="eyebrow">{t("QUICK START")}</div>
               <h1>{t("What do you want to build?")}</h1>
-              <p>{t("Start with an idea. You can change the details later.")}</p>
+              <p>
+                {t("Start with an idea. You can change the details later.")}
+              </p>
               <div className="steps">
                 <span className="current" aria-current="step">
                   1. {t("Idea")}
@@ -908,7 +912,7 @@ export default function Home() {
                 <span>2. {t("Plan")}</span>
                 <span>3. {t("Build")}</span>
               </div>
-              <section className="panel form">
+              <section className="panel form quickstart-form">
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
@@ -933,7 +937,9 @@ export default function Home() {
                       maxLength={12000}
                       value={draft.idea}
                       onChange={(e) => field("idea", e.target.value)}
-                      placeholder={t("e.g. A website for customers to book my homestay")}
+                      placeholder={t(
+                        "e.g. A website for customers to book my homestay",
+                      )}
                     />
                   </label>
                   {hasSecret(draft.idea) && (
