@@ -1,4 +1,5 @@
 "use client";
+import { translate } from "../lib/language.mjs";
 import {
   redactText,
   redactData,
@@ -40,7 +41,9 @@ export default function Studio({
   openMission,
   session,
   onDirtyChange,
+  language,
 }) {
+  const tr = (key) => translate(language, key);
   const [key, setKey] = useState(""),
     [model, setModel] = useState(providerById("gemini").example),
     [provider, setProvider] = useState("gemini"),
@@ -73,9 +76,9 @@ export default function Studio({
   if (!p)
     return (
       <section className="panel">
-        <h1>AI Blueprint Studio</h1>
-        <p>Create a project first.</p>
-        <button onClick={newProject}>Create project</button>
+        <h1>{tr("AI Blueprint Studio")}</h1>
+        <p>{tr("Create a project first.")}</p>
+        <button onClick={newProject}>{tr("Create project")}</button>
       </section>
     );
   const currentProvider = providerById(provider);
@@ -274,8 +277,8 @@ export default function Studio({
   };
   return (
     <>
-      <div className="eyebrow">VIBEFORGE INTELLIGENCE</div>
-      <h1>AI Blueprint Studio</h1>
+      <div className="eyebrow">{tr("VIBEFORGE INTELLIGENCE")}</div>
+      <h1>{tr("AI Blueprint Studio")}</h1>
       {(hasSecret(p.idea) || hasSecret(p.document)) && (
         <div role="status" className="summary">
           <p>
@@ -300,7 +303,7 @@ export default function Studio({
         </div>
       )}
       <label className="projectselect">
-        Active project
+        {tr("Active project")}
         <select
           disabled={busy}
           value={selected}
@@ -314,11 +317,12 @@ export default function Studio({
         </select>
       </label>
       <section className="panel">
-        <div className="eyebrow">STEP 2 · PLAN</div>
-        <h2>{b ? "Your project plan" : "Create your first plan"}</h2>
+        <div className="eyebrow">{tr("STEP 2 · PLAN")}</div>
+        <h2>{tr(b ? "Your project plan" : "Create your first plan")}</h2>
         <p>
-          Start with a ready-made project plan, review the documents, then
-          approve and export your coding kit. No API key needed.
+          {tr(
+            "Start with a ready-made project plan, review the documents, then approve and export your coding kit. No API key needed.",
+          )}
         </p>
         <button
           disabled={busy}
@@ -327,17 +331,15 @@ export default function Studio({
               setMsg("Replacement cancelled. Existing blueprint retained.");
           }}
         >
-          Start manual blueprint
+          {tr("Start manual blueprint")}
         </button>
         <details>
-          <summary>Optional AI generation and model settings</summary>
-          <h2>Generate a full specification</h2>
+          <summary>{tr("Optional AI generation and model settings")}</summary>
+          <h2>{tr("Generate a full specification")}</h2>
           <p>
-            Choose your AI provider and an available model. Your project
-            description and key are sent through VibeForge only to the selected
-            provider. Provider charges may apply. Keys are not saved in project
-            data or local storage, and are cleared after each request. Do not
-            submit secrets in project descriptions.
+            {tr(
+              "Choose your AI provider and an available model. Your project description and key are sent through VibeForge only to the selected provider. Provider charges may apply. Keys are not saved in project data or local storage, and are cleared after each request. Do not submit secrets in project descriptions.",
+            )}
           </p>
           <div className="providergrid" role="group" aria-label="AI provider">
             {providers.map((x) => (
@@ -370,7 +372,7 @@ export default function Studio({
           </div>
           {currentProvider.custom && (
             <section className="summary">
-              <h3>Custom gateway settings</h3>
+              <h3>{tr("Custom gateway settings")}</h3>
               <label>
                 Base URL (HTTPS)
                 <input
@@ -458,7 +460,7 @@ export default function Studio({
               </label>
             )}
             <label>
-              Model ID
+              {tr("Model ID")}
               <input
                 placeholder={currentProvider.example}
                 value={model}
@@ -471,7 +473,7 @@ export default function Studio({
             <RootsysStatus key={session.id} session={session} />
           )}
           <section className="summary" aria-label="AI model control center">
-            <h3>AI Model Control Center</h3>
+            <h3>{tr("AI Model Control Center")}</h3>
             <p>
               {modelSummary.provider} · {modelSummary.model || "Select model"}
             </p>
@@ -488,7 +490,7 @@ export default function Studio({
                   : "Key not entered"}
             </p>
             <details>
-              <summary>Preview exact project context sent to provider</summary>
+              <summary>{tr("Preview exact project context sent to provider")}</summary>
               <pre>{JSON.stringify(modelSummary.context, null, 2)}</pre>
             </details>
             {managed && <p>Prompt profile: {ROOTSYS_PROMPT_VERSION}</p>}
@@ -516,7 +518,7 @@ export default function Studio({
             }
             onClick={generate}
           >
-            {busy ? "Generating…" : "Generate with AI ✦"}
+            {tr(busy ? "Generating…" : "Generate with AI ✦")}
           </button>
           <small className="providerhint">
             Model examples are illustrative; check availability in your provider
@@ -529,7 +531,7 @@ export default function Studio({
         </p>
       </section>
       <section className="panel" aria-label="AI execution history">
-        <h2>AI Execution History</h2>
+        <h2>{tr("AI Execution History")}</h2>
         <p>Last 20 attempts in this Studio view. Not saved or synced.</p>
         {records.length === 0 && <p>No generation attempts yet.</p>}
         {records.map((entry, index) => (
@@ -549,7 +551,7 @@ export default function Studio({
       <Architect key={p.id} project={p} />
       {candidate && (
         <section className="panel studioPanel">
-          <h2>Generated candidate — not applied</h2>
+          <h2>{tr("Generated candidate — not applied")}</h2>
           <BlueprintScore blueprint={candidate.blueprint} />
           {usage && (
             <section className="summary" aria-label="Gemini token usage">
@@ -567,7 +569,7 @@ export default function Studio({
             {candidate.blueprint.questions.length} open questions
           </p>
           <details>
-            <summary>Preview specification</summary>
+            <summary>{tr("Preview specification")}</summary>
             {sections.map(([id, label]) => (
               <div key={id}>
                 <h3>{label}</h3>
@@ -586,7 +588,7 @@ export default function Studio({
               }
             }}
           >
-            Apply candidate
+            {tr("Apply candidate")}
           </button>
           <button
             className="ghost"
@@ -624,20 +626,20 @@ export default function Studio({
               ["Approval", p.blueprintApproved ? "Approved" : "Draft"],
             ].map(([l, v]) => (
               <article key={l}>
-                <small>{l}</small>
-                <strong>{v}</strong>
+                <small>{tr(l)}</small>
+                <strong>{typeof v === "string" ? tr(v) : v}</strong>
               </article>
             ))}
           </div>
           <section className="panel">
             <BlueprintScore blueprint={b} />
-            <h2>Decisions and assumptions</h2>
+            <h2>{tr("Decisions and assumptions")}</h2>
             <small>{p.blueprintSource}</small>
-            <h3>Assumptions</h3>
+            <h3>{tr("Assumptions")}</h3>
             {b.assumptions.map((x, i) => (
               <p key={i}>• {x}</p>
             ))}
-            <h3>Open questions</h3>
+            <h3>{tr("Open questions")}</h3>
             {b.questions.map((x, i) => (
               <p key={i}>• {x}</p>
             ))}
@@ -649,7 +651,7 @@ export default function Studio({
                   if (
                     p.blueprintApproved ||
                     confirm(
-                      "I have reviewed documents, assumptions and open questions. Approve this blueprint?",
+                      tr("I have reviewed documents, assumptions and open questions. Approve this blueprint?"),
                     )
                   )
                     update({ blueprintApproved: !p.blueprintApproved });
@@ -658,11 +660,11 @@ export default function Studio({
                 }
               }}
             >
-              {p.blueprintApproved ? "Reopen approval" : "Approve blueprint"}
+              {tr(p.blueprintApproved ? "Reopen approval" : "Approve blueprint")}
             </button>
             {p.blueprintApproved && (
               <button disabled={busy} onClick={openMission}>
-                Continue to coding handoff →
+                {tr("Continue to coding handoff →")}
               </button>
             )}
             <button
@@ -670,7 +672,7 @@ export default function Studio({
               className="ghost"
               onClick={() => dl(kit(), "VibeForge-development-kit.md")}
             >
-              Export Markdown kit
+              {tr("Export Markdown kit")}
             </button>
             <button
               disabled={busy}
@@ -704,7 +706,7 @@ export default function Studio({
                 )
               }
             >
-              Export ZIP kit
+              {tr("Export ZIP kit")}
             </button>
             <button
               disabled={busy}
@@ -732,13 +734,13 @@ export default function Studio({
                 )
               }
             >
-              Export JSON
+              {tr("Export JSON")}
             </button>
           </section>
           <section className="panel studioPanel">
-            <h2>Specification documents</h2>
+            <h2>{tr("Specification documents")}</h2>
             <label>
-              Document
+              {tr("Document")}
               <select
                 value={section}
                 onChange={(e) => setSection(e.target.value)}
@@ -756,14 +758,14 @@ export default function Studio({
                 aria-pressed={!reading}
                 onClick={() => setReading(false)}
               >
-                Edit Markdown
+                {tr("Edit Markdown")}
               </button>
               <button
                 className={reading ? "" : "ghost"}
                 aria-pressed={reading}
                 onClick={() => setReading(true)}
               >
-                Reading view
+                {tr("Reading view")}
               </button>
             </div>
             {reading ? (
@@ -782,7 +784,7 @@ export default function Studio({
                     },
                   })
                 }
-                aria-label="Specification document"
+                aria-label={tr("Specification document")}
               />
             )}
             <small>
@@ -794,11 +796,11 @@ export default function Studio({
               className="ghost"
               onClick={() => dl(b.documents[section], section + ".md")}
             >
-              Export document
+              {tr("Export document")}
             </button>
           </section>
           <section className="panel studioPanel">
-            <h2>Dependency-aware task board</h2>
+            <h2>{tr("Dependency-aware task board")}</h2>
             {b.tasks.map((x) => (
               <article className="taskrow" key={x.id}>
                 <div>
@@ -818,7 +820,7 @@ export default function Studio({
                     setReport(evidence[x.id]?.report || "");
                   }}
                 >
-                  Inspect
+                  {tr("Inspect")}
                 </button>
               </article>
             ))}
@@ -829,7 +831,7 @@ export default function Studio({
                 {t.id} — {t.title}
               </h2>
               <p>{t.description}</p>
-              <h3>Acceptance criteria</h3>
+              <h3>{tr("Acceptance criteria")}</h3>
               {t.acceptance.map((a, i) => (
                 <p key={i}>• {a}</p>
               ))}
@@ -846,7 +848,7 @@ export default function Studio({
                   )
                 }
               >
-                Copy coding prompt
+                {tr("Copy coding prompt")}
               </button>
               <button
                 className="ghost"
@@ -858,10 +860,10 @@ export default function Studio({
                   )
                 }
               >
-                Export context
+                {tr("Export context")}
               </button>
               <label>
-                Agent implementation report / test evidence
+                {tr("Agent implementation report / test evidence")}
                 <textarea
                   rows={7}
                   value={report}

@@ -643,13 +643,13 @@ export default function Home() {
               English
             </option>
             <option value="ms" lang="ms">
-              Bahasa Melayu
+              Bahasa Malaysia
             </option>
           </select>
         </label>
         <p>
           {t(
-            "Navigation, quick start and operations; other modules in English.",
+            "Some advanced tools and generated content remain in English.",
           )}
         </p>
         <div className="local">
@@ -708,6 +708,15 @@ export default function Home() {
             <b>/ {t(nav.find((n) => n[0] === view)?.[2] || "")}</b>
           </span>
           <div className="topactions">
+            <select
+              className="language-switch"
+              aria-label={t("Language")}
+              value={language}
+              onChange={(event) => changeLanguage(event.target.value)}
+            >
+              <option value="en" lang="en">English</option>
+              <option value="ms" lang="ms">Bahasa Malaysia</option>
+            </select>
             <button
               className="ghost accountchip"
               onClick={() => go("cloud")}
@@ -720,7 +729,7 @@ export default function Home() {
         </header>
         <main
           className="content"
-          lang={["operations", "new"].includes(view) ? language : "en"}
+          lang={["overview", "projects", "operations", "new", "guide", "repository", "studio", "mission", "cloud"].includes(view) ? language : "en"}
           id="main-content"
           ref={mainRegion}
           tabIndex={-1}
@@ -734,13 +743,14 @@ export default function Home() {
             <>
               <div className="banner">
                 <div>
-                  <div className="eyebrow">YOUR DEVELOPMENT HQ</div>
-                  <h1>What will you build today?</h1>
+                  <div className="eyebrow">{t("YOUR DEVELOPMENT HQ")}</div>
+                  <h1>{t("What will you build today?")}</h1>
                   <p>
-                    Plan smarter. Give every coding agent the context it
-                    deserves.
+                    {t(
+                      "Plan smarter. Give every coding agent the context it deserves.",
+                    )}
                   </p>
-                  <button onClick={() => go("new")}>Create a project ↗</button>
+                  <button onClick={() => go("new")}>{t("Create a project ↗")}</button>
                 </div>
                 <div className="forgegraphic" aria-hidden="true">
                   <div className="forge-ring">
@@ -761,16 +771,16 @@ export default function Home() {
                   ["Cloud", session ? "Signed in" : "Optional"],
                 ].map((s) => (
                   <article key={s[0]}>
-                    <small>{s[0]}</small>
-                    <strong>{s[1]}</strong>
+                    <small>{t(s[0])}</small>
+                    <strong>{typeof s[1] === "string" ? t(s[1]) : s[1]}</strong>
                   </article>
                 ))}
               </div>
-              <DashboardFocus project={p} navigate={go} />
+              <DashboardFocus project={p} navigate={go} language={language} />
               <div className="quickstart">
                 <div>
-                  <span className="eyebrow">GET STARTED</span>
-                  <h2>Choose your next step</h2>
+                  <span className="eyebrow">{t("GET STARTED")}</span>
+                  <h2>{t("Choose your next step")}</h2>
                 </div>
                 {[
                   ["studio", "AI blueprint", "Plan an application"],
@@ -785,14 +795,15 @@ export default function Home() {
                     "Coordinate your coding agent",
                   ],
                   ["quality", "Quality studio", "Review release evidence"],
-                ].map(([id, t, d]) => (
+                ].map(([id, label, d]) => (
                   <button className="ghost" key={id} onClick={() => go(id)}>
-                    <strong>{t} →</strong>
-                    <small>{d}</small>
+                    <strong>{t(label)} →</strong>
+                    <small>{t(d)}</small>
                   </button>
                 ))}
               </div>
               <Portfolio
+                language={language}
                 projects={projects}
                 selected={selected}
                 navigate={navigate}
@@ -801,27 +812,27 @@ export default function Home() {
           )}
           {view === "projects" && (
             <>
-              <div className="eyebrow">PROJECT LIBRARY</div>
-              <h1>My projects</h1>
-              <p>Manage your local project collection.</p>
+              <div className="eyebrow">{t("PROJECT LIBRARY")}</div>
+              <h1>{t("My projects")}</h1>
+              <p>{t("Manage your local project collection.")}</p>
               <div className="filterbar">
                 <label>
-                  Search projects
+                  {t("Search projects")}
                   <input
                     type="search"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Search by name, type or idea…"
+                    placeholder={t("Search by name, type or idea…")}
                   />
                 </label>
                 <label>
-                  Review status
+                  {t("Review status")}
                   <select
                     value={filter}
                     onChange={(e) => setFilter(e.target.value)}
                   >
-                    <option value="all">All projects</option>
-                    <option value="inprogress">In progress</option>
+                    <option value="all">{t("All projects")}</option>
+                    <option value="inprogress">{t("In progress")}</option>
                   </select>
                 </label>
                 <small>
@@ -831,14 +842,12 @@ export default function Home() {
               {!visible.length && (
                 <section className="panel empty">
                   <h2>
-                    {projects.length
-                      ? "No matching projects"
-                      : "No projects yet"}
+                    {t(projects.length ? "No matching projects" : "No projects yet")}
                   </h2>
                   <p>
-                    {projects.length
+                    {t(projects.length
                       ? "Try a different search or reset the filters."
-                      : "Create a project to start planning."}
+                      : "Create a project to start planning.")}
                   </p>
                   {projects.length ? (
                     <button
@@ -848,17 +857,17 @@ export default function Home() {
                         setFilter("all");
                       }}
                     >
-                      Reset filters
+                      {t("Reset filters")}
                     </button>
                   ) : (
-                    <button onClick={() => go("new")}>Create project</button>
+                    <button onClick={() => go("new")}>{t("Create project")}</button>
                   )}
                 </section>
               )}
               <div className="tiles">
                 {visible.map((x) => (
                   <article key={x.id}>
-                    <small>{x.type}</small>
+                    <small>{t(x.type)}</small>
                     <h3>{x.name}</h3>
                     <p>{x.idea.slice(0, 150)}</p>
                     <button
@@ -866,12 +875,12 @@ export default function Home() {
                         navigate("workflow", x.id);
                       }}
                     >
-                      Open →
+                      {t("Open →")}
                     </button>
                     <button
                       className="ghost"
                       onClick={() => {
-                        if (confirm("Delete this local project?")) {
+                        if (confirm(t("Delete this local project?"))) {
                           setProjects((a) => a.filter((y) => y.id !== x.id));
                           if (selected === x.id)
                             setSelected(
@@ -880,13 +889,13 @@ export default function Home() {
                         }
                       }}
                     >
-                      Delete
+                      {t("Delete")}
                     </button>
                   </article>
                 ))}
                 <article>
-                  <h3>New project</h3>
-                  <button onClick={() => go("new")}>＋ Create</button>
+                  <h3>{t("New project")}</h3>
+                  <button onClick={() => go("new")}>{t("＋ Create")}</button>
                 </article>
               </div>
             </>
@@ -945,15 +954,16 @@ export default function Home() {
                   {hasSecret(draft.idea) && (
                     <div className="summary" role="status">
                       <p>
-                        Possible credential detected. Your idea is unchanged
-                        unless you choose to redact.
+                        {t(
+                          "Possible credential detected. Your idea is unchanged unless you choose to redact.",
+                        )}
                       </p>
                       <button
                         type="button"
                         className="ghost"
                         onClick={() => field("idea", redactText(draft.idea))}
                       >
-                        Redact recognized secrets
+                        {t("Redact recognized secrets")}
                       </button>
                     </div>
                   )}
@@ -974,7 +984,7 @@ export default function Home() {
                           "AI agent",
                           "Game",
                         ].map((s) => (
-                          <option key={s}>{s}</option>
+                          <option key={s} value={s}>{t(s)}</option>
                         ))}
                       </select>
                     </label>
@@ -984,7 +994,7 @@ export default function Home() {
                         maxLength={500}
                         value={draft.audience}
                         onChange={(e) => field("audience", e.target.value)}
-                        placeholder="e.g. small business owners"
+                        placeholder={t("e.g. small business owners")}
                       />
                     </label>
                     <label>
@@ -1013,6 +1023,7 @@ export default function Home() {
           )}
           {view === "studio" && (
             <Studio
+              language={language}
               session={session}
               key={JSON.stringify([p?.id || "none", session?.id || null])}
               project={p}
@@ -1027,6 +1038,7 @@ export default function Home() {
           )}
           {view === "repository" && (
             <Repository
+              language={language}
               session={session}
               key={p?.id || "none"}
               project={p}
@@ -1059,6 +1071,7 @@ export default function Home() {
           )}
           {view === "mission" && (
             <Mission
+              language={language}
               session={session}
               key={JSON.stringify([p?.id || "none", session?.id || null])}
               project={p}
@@ -1086,6 +1099,7 @@ export default function Home() {
             <>
               <BackupImport onRestore={restoreBackup} recovery={!!recovery} />
               <Guide
+                language={language}
                 go={go}
                 projects={projects}
                 exportAll={() =>
@@ -1098,7 +1112,7 @@ export default function Home() {
                 clearAll={() => {
                   if (
                     confirm(
-                      "Permanently remove every local project from this browser? Cloud snapshots are not deleted. Export first if needed.",
+                      t("Permanently remove every local project from this browser? Cloud snapshots are not deleted. Export first if needed."),
                     )
                   ) {
                     setProjects([]);
@@ -1128,6 +1142,7 @@ export default function Home() {
           )}
           {view === "cloud" && (
             <Cloud
+              language={language}
               key={session?.id || "signed-out"}
               projects={projects}
               selected={selected}

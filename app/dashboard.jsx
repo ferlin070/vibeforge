@@ -1,7 +1,9 @@
 "use client";
+import { translate } from "../lib/language.mjs";
 import { dashboardSummary } from "../lib/dashboard.mjs";
 
-export default function DashboardFocus({ project, navigate }) {
+export default function DashboardFocus({ project, navigate, language }) {
+  const tr = (key) => translate(language, key);
   const d = dashboardSummary(project);
   const gateCount = d.gates.filter((gate) => gate.ok).length;
   return (
@@ -10,18 +12,16 @@ export default function DashboardFocus({ project, navigate }) {
       aria-label="Active project command center"
     >
       <div className="focus-card">
-        <div className="eyebrow">ACTIVE PROJECT · COMMAND CENTER</div>
-        <h2>{project?.name || "Your next build"}</h2>
-        <p>{project?.type || "Start with a structured project brief."}</p>
+        <div className="eyebrow">{tr("ACTIVE PROJECT · COMMAND CENTER")}</div>
+        <h2>{project?.name || tr("Your next build")}</h2>
+        <p>{project?.type ? tr(project.type) : tr("Start with a structured project brief.")}</p>
         <div className="focus-status">
-          {project?.blueprintApproved
-            ? "Blueprint approved"
-            : "Blueprint not approved"}
+          {tr(project?.blueprintApproved ? "Blueprint approved" : "Blueprint not approved")}
           {" · "}
           {project?.agent || "Universal"}
         </div>
         <div className="focus-progress">
-          <span>Manually reviewed tasks</span>
+          <span>{tr("Manually reviewed tasks")}</span>
           <strong>
             {d.reviewed}/{d.total}
           </strong>
@@ -39,24 +39,24 @@ export default function DashboardFocus({ project, navigate }) {
           ].map(([label, value]) => (
             <div key={label}>
               <strong>{value}</strong>
-              <small>{label}</small>
+              <small>{tr(label)}</small>
             </div>
           ))}
         </div>
-        <button onClick={() => navigate(d.next.view)}>{d.next.label} →</button>
+        <button onClick={() => navigate(d.next.view)}>{tr(d.next.label)} →</button>
       </div>
       <div className="focus-card">
-        <div className="eyebrow">RELEASE EVIDENCE</div>
+        <div className="eyebrow">{tr("RELEASE EVIDENCE")}</div>
         <h2>
-          {gateCount}/{d.gates.length} readiness gates
+          {gateCount}/{d.gates.length} {tr("readiness gates")}
         </h2>
-        <p>Advisory checks, not independent release certification.</p>
+        <p>{tr("Advisory checks, not independent release certification.")}</p>
         <ul className="focus-gates">
           {d.gates.map((gate) => (
             <li key={gate.name}>
               <span>{gate.name}</span>
               <small className={gate.ok ? "gate-ok" : "gate-pending"}>
-                {gate.ok ? "Recorded" : "Pending"}
+                {tr(gate.ok ? "Recorded" : "Pending")}
               </small>
             </li>
           ))}
@@ -65,7 +65,7 @@ export default function DashboardFocus({ project, navigate }) {
           className="ghost"
           onClick={() => navigate(project ? "quality" : "new")}
         >
-          {project ? "Open Quality Studio →" : "Create project →"}
+          {tr(project ? "Open Quality Studio →" : "Create project →")}
         </button>
       </div>
     </section>

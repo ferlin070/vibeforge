@@ -1,9 +1,11 @@
 "use client";
+import { translate } from "../lib/language.mjs";
 
 import { useMemo, useState } from "react";
 import { filterPortfolio, portfolioEntries } from "../lib/portfolio.mjs";
 
-export default function Portfolio({ projects, selected, navigate }) {
+export default function Portfolio({ projects, selected, navigate, language }) {
+  const tr = (key) => translate(language, key);
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("All");
   const [limit, setLimit] = useState(5);
@@ -13,12 +15,12 @@ export default function Portfolio({ projects, selected, navigate }) {
     <section className="portfolio panel" aria-labelledby="portfolio-title">
       <div className="sectionhead">
         <div>
-          <div className="eyebrow">PROJECT PORTFOLIO</div>
-          <h2 id="portfolio-title">Continue building</h2>
-          <p>Prioritize evidence review and resume your next task.</p>
+          <div className="eyebrow">{tr("PROJECT PORTFOLIO")}</div>
+          <h2 id="portfolio-title">{tr("Continue building")}</h2>
+          <p>{tr("Prioritize evidence review and resume your next task.")}</p>
         </div>
         <button className="ghost" onClick={() => navigate("projects")}>
-          View all projects
+          {tr("View all projects")}
         </button>
       </div>
       <div className="portfolio-metrics">
@@ -32,7 +34,7 @@ export default function Portfolio({ projects, selected, navigate }) {
               setLimit(5);
             }}
           >
-            <small>{name}</small>
+            <small>{tr(name)}</small>
             <strong>
               {entries.filter((entry) => entry.status === name).length}
             </strong>
@@ -41,7 +43,7 @@ export default function Portfolio({ projects, selected, navigate }) {
       </div>
       <div className="filterbar">
         <label>
-          Search portfolio
+          {tr("Search portfolio")}
           <input
             type="search"
             value={query}
@@ -49,11 +51,11 @@ export default function Portfolio({ projects, selected, navigate }) {
               setQuery(event.target.value);
               setLimit(5);
             }}
-            placeholder="Project, type or agent"
+            placeholder={tr("Project, type or agent")}
           />
         </label>
         <label>
-          Portfolio status
+          {tr("Portfolio status")}
           <select
             value={status}
             onChange={(event) => {
@@ -63,7 +65,7 @@ export default function Portfolio({ projects, selected, navigate }) {
           >
             {["All", "Planning", "Implementation", "Review release"].map(
               (name) => (
-                <option key={name}>{name}</option>
+                <option key={name} value={name}>{tr(name)}</option>
               ),
             )}
           </select>
@@ -80,10 +82,10 @@ export default function Portfolio({ projects, selected, navigate }) {
                 {entry.type} · {entry.agent}
               </small>
               <h3>{entry.name}</h3>
-              {selected === entry.id && <small>Active project</small>}
+              {selected === entry.id && <small>{tr("Active project")}</small>}
             </div>
             <div className="portfolio-state">
-              <strong>{entry.status}</strong>
+              <strong>{tr(entry.status)}</strong>
               <progress
                 aria-label={"Reviewed tasks for " + entry.name}
                 max={entry.total || 1}
@@ -99,14 +101,14 @@ export default function Portfolio({ projects, selected, navigate }) {
               className="ghost"
               onClick={() => navigate(entry.next.view, entry.id)}
             >
-              {entry.next.label} →
+              {tr(entry.next.label)} →
             </button>
           </article>
         ))}
       </div>
       {!visible.length && (
         <div className="portfolio-empty">
-          <p>{entries.length ? "No matching projects." : "No projects yet."}</p>
+          <p>{tr(entries.length ? "No matching projects." : "No projects yet.")}</p>
           <button
             className="ghost"
             onClick={() => {
@@ -118,18 +120,19 @@ export default function Portfolio({ projects, selected, navigate }) {
               }
             }}
           >
-            {entries.length ? "Reset filters" : "Start a project"}
+            {tr(entries.length ? "Reset filters" : "Start a project")}
           </button>
         </div>
       )}
       {visible.length > limit && (
         <button className="ghost" onClick={() => setLimit(limit + 5)}>
-          Show more projects
+          {tr("Show more projects")}
         </button>
       )}
       <small>
-        Project status is based on local planning and review evidence, not
-        release certification.
+        {tr(
+          "Project status is based on local planning and review evidence, not release certification.",
+        )}
       </small>
     </section>
   );

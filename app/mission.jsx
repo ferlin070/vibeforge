@@ -1,4 +1,5 @@
 "use client";
+import { translate } from "../lib/language.mjs";
 import { useState } from "react";
 import RootsysTask from "./rootsys-task.jsx";
 import { taskPlanContext } from "../lib/rootsys-task.mjs";
@@ -25,7 +26,9 @@ export default function Mission({
   newProject,
   openStudio,
   session,
+  language,
 }) {
+  const tr = (key) => translate(language, key);
   const [filter, setFilter] = useState("All"),
     [taskId, setTaskId] = useState(""),
     [choice, setChoice] = useState({}),
@@ -35,9 +38,9 @@ export default function Mission({
   if (!p)
     return (
       <section className="panel">
-        <h1>Mission Control</h1>
-        <p>Create a project to coordinate your coding agents.</p>
-        <button onClick={newProject}>Create project</button>
+        <h1>{tr("Mission Control")}</h1>
+        <p>{tr("Create a project to coordinate your coding agents.")}</p>
+        <button onClick={newProject}>{tr("Create project")}</button>
       </section>
     );
   const board = missionBoard(p),
@@ -128,15 +131,15 @@ export default function Mission({
   };
   return (
     <>
-      <div className="eyebrow">AGENT OPERATIONS</div>
-      <h1>Mission Control</h1>
+      <div className="eyebrow">{tr("AGENT OPERATIONS")}</div>
+      <h1>{tr("Mission Control")}</h1>
       <p>
-        Coordinate external coding agents through assigned roles, explicit
-        handoffs, dependency locks and human review. This workspace does not
-        execute agents automatically.
+        {tr(
+          "Coordinate external coding agents through assigned roles, explicit handoffs, dependency locks and human review. This workspace does not execute agents automatically.",
+        )}
       </p>
       <label className="projectselect">
-        Active project
+        {tr("Active project")}
         <select value={selected} onChange={(e) => select(e.target.value)}>
           {projects.map((x) => (
             <option key={x.id} value={x.id}>
@@ -153,7 +156,7 @@ export default function Mission({
           ["Reviewed", board.filter((x) => x.status === "Reviewed").length],
         ].map(([k, v]) => (
           <article key={k}>
-            <small>{k}</small>
+            <small>{tr(k)}</small>
             <strong>{v}</strong>
           </article>
         ))}
@@ -161,10 +164,10 @@ export default function Mission({
       <section className="panel">
         <div className="sectionhead">
           <div>
-            <div className="eyebrow">SPECIALIST ROLES</div>
-            <h2>Agent team</h2>
+            <div className="eyebrow">{tr("SPECIALIST ROLES")}</div>
+            <h2>{tr("Agent team")}</h2>
           </div>
-          <small>9 role profiles · manual orchestration</small>
+          <small>{tr("9 role profiles · manual orchestration")}</small>
         </div>
         <div className="rolegrid">
           {roles.map((r) => (
@@ -181,17 +184,18 @@ export default function Mission({
       </section>
       {!p.blueprintApproved && (
         <section className="panel studioPanel">
-          <h2>Approval required</h2>
+          <h2>{tr("Approval required")}</h2>
           <p>
-            Review and approve your blueprint before assigning implementation
-            work.
+            {tr(
+              "Review and approve your blueprint before assigning implementation work.",
+            )}
           </p>
-          <button onClick={openStudio}>Open Blueprint Studio →</button>
+          <button onClick={openStudio}>{tr("Open Blueprint Studio →")}</button>
         </section>
       )}
-      <section className="panel studioPanel" aria-label="Agent coordination">
-        <h2>Multi-agent coordination</h2>
-        <p>Suggested next actions. No automatic dispatch or execution.</p>
+      <section className="panel studioPanel" aria-label={tr("Agent coordination")}>
+        <h2>{tr("Multi-agent coordination")}</h2>
+        <p>{tr("Suggested next actions. No automatic dispatch or execution.")}</p>
         <p>
           {queue.actionable.length} actionable · {queue.blocked.length} blocked
           · {queue.awaitingApproval} awaiting approval · {queue.reviewed}{" "}
@@ -208,11 +212,11 @@ export default function Mission({
               <small>{item.dependentCount} unfinished direct dependents</small>
             </div>
             <button className="ghost" onClick={() => inspect(item.id)}>
-              Select task
+              {tr("Select task")}
             </button>
           </article>
         ))}
-        {!queue.actionable.length && <p>No actionable tasks.</p>}
+        {!queue.actionable.length && <p>{tr("No actionable tasks.")}</p>}
         {queue.blocked.length > 0 && (
           <details>
             <summary>Blocked dependencies ({queue.blocked.length})</summary>
@@ -225,11 +229,11 @@ export default function Mission({
           </details>
         )}
       </section>
-      <section className="panel studioPanel" aria-label="Mission queue">
+      <section className="panel studioPanel" aria-label={tr("Mission queue")}>
         <div className="sectionhead">
-          <h2>Mission queue</h2>
+          <h2>{tr("Mission queue")}</h2>
           <label className="missionfilter">
-            Filter
+            {tr("Filter")}
             <select value={filter} onChange={(e) => setFilter(e.target.value)}>
               {[
                 "All",
@@ -241,7 +245,7 @@ export default function Mission({
                 "In review",
                 "Reviewed",
               ].map((x) => (
-                <option key={x}>{x}</option>
+                <option key={x} value={x}>{tr(x)}</option>
               ))}
             </select>
           </label>
@@ -252,7 +256,7 @@ export default function Mission({
             <article className="taskrow" key={x.id}>
               <div>
                 <small>
-                  {x.id} · {x.status}
+                  {x.id} · {tr(x.status)}
                 </small>
                 <h3>{x.title}</h3>
                 <p>
@@ -268,27 +272,27 @@ export default function Mission({
                 className={t?.id === x.id ? "" : "ghost"}
                 onClick={() => inspect(x.id)}
               >
-                Inspect →
+                {tr("Inspect →")}
               </button>
             </article>
           ))}
-        {!board.length && <p>No blueprint tasks yet.</p>}
+        {!board.length && <p>{tr("No blueprint tasks yet.")}</p>}
       </section>
       {t && (
         <section className="panel studioPanel">
           <div className="eyebrow">
-            {t.id} · {t.status}
+            {t.id} · {tr(t.status)}
           </div>
           <h2>{t.title}</h2>
           <p>{t.description}</p>
           <p>Dependencies: {t.dependencies.join(", ") || "None"}</p>
-          <h3>Acceptance criteria</h3>
+          <h3>{tr("Acceptance criteria")}</h3>
           {t.acceptance.map((x, i) => (
             <p key={i}>• {x}</p>
           ))}
           <div className="twocol">
             <label>
-              Specialist role
+              {tr("Specialist role")}
               <select
                 value={selectedRole}
                 disabled={!actionable || !!currentReport}
@@ -307,7 +311,7 @@ export default function Mission({
               </select>
             </label>
             <label>
-              Coding agent
+              {tr("Coding agent")}
               <select
                 value={selectedAgent}
                 disabled={!actionable || !!currentReport}
@@ -337,7 +341,7 @@ export default function Mission({
               );
             }}
           >
-            Save assignment
+            {tr("Save assignment")}
           </button>
           {aiContext && (
             <RootsysTask
@@ -351,21 +355,21 @@ export default function Mission({
             disabled={!actionable || !t.assignment}
             onClick={copy}
           >
-            Copy handoff
+            {tr("Copy handoff")}
           </button>
           <button
             className="ghost"
             disabled={!actionable || !t.assignment}
             onClick={savePrompt}
           >
-            Export handoff
+            {tr("Export handoff")}
           </button>
           <button
             className="ghost"
             disabled={!actionable || !t.assignment}
             onClick={saveLocalPackage}
           >
-            Export local agent package
+            {tr("Export local agent package")}
           </button>
           <small>
             Requires an exact GitHub branch and commit scan. The ZIP includes an
@@ -376,13 +380,13 @@ export default function Mission({
             onClick={() => {
               if (
                 confirm(
-                  "Confirm you manually sent this task to the selected coding agent?",
+                  tr("Confirm you manually sent this task to the selected coding agent?"),
                 )
               )
                 run(() => handoffTask(p, t.id, now()));
             }}
           >
-            Record sent handoff
+            {tr("Record sent handoff")}
           </button>
           {t.assignment?.agent === "OpenCode" && (
             <div className="summary">
@@ -433,7 +437,7 @@ export default function Mission({
             </div>
           )}
           <label>
-            Implementation report / test evidence
+            {tr("Implementation report / test evidence")}
             <textarea
               key={t.id}
               rows={7}
@@ -458,11 +462,11 @@ export default function Mission({
               run(() => submitMissionReport(p, t.id, report, now()))
             }
           >
-            Submit report
+            {tr("Submit report")}
           </button>
           {currentReport && (
             <div className="summary">
-              <h3>Recorded evidence</h3>
+              <h3>{tr("Recorded evidence")}</h3>
               <pre>{currentReport}</pre>
               <small>
                 Evidence is manually submitted; VibeForge has not independently
@@ -475,13 +479,13 @@ export default function Mission({
             onClick={() => {
               if (
                 confirm(
-                  "Confirm you reviewed the evidence and acceptance criteria?",
+                  tr("Confirm you reviewed the evidence and acceptance criteria?"),
                 )
               )
                 run(() => reviewMission(p, t.id, true, now()));
             }}
           >
-            Accept human review
+            {tr("Accept human review")}
           </button>
           <button
             className="ghost"
@@ -489,7 +493,7 @@ export default function Mission({
             onClick={() => {
               if (
                 confirm(
-                  "Reopen this task and clear downstream evidence and handoff status?",
+                  tr("Reopen this task and clear downstream evidence and handoff status?"),
                 )
               ) {
                 run(() => reviewMission(p, t.id, false, now()));
@@ -497,12 +501,12 @@ export default function Mission({
               }
             }}
           >
-            Reopen / reject
+            {tr("Reopen / reject")}
           </button>
         </section>
       )}
       <section className="panel studioPanel">
-        <h2>Activity log</h2>
+        <h2>{tr("Activity log")}</h2>
         <small>Recent 60 local events; not an immutable audit trail.</small>
         {(p.mission?.history || []).map((x, i) => (
           <article className="taskrow" key={i}>
@@ -514,7 +518,7 @@ export default function Mission({
             </div>
           </article>
         ))}
-        {!p.mission?.history?.length && <p>No mission activity recorded.</p>}
+        {!p.mission?.history?.length && <p>{tr("No mission activity recorded.")}</p>}
       </section>
       <p role="status">{msg}</p>
     </>

@@ -1034,3 +1034,26 @@ test("repository quick scan keeps optional settings accessible", async ({
   ).toBeVisible();
   expect(await stored(page)).toEqual([approved]);
 });
+
+test("language switch localizes help and repository without changing projects", async ({
+  page,
+}) => {
+  await page.goto("/?view=guide");
+  const before = await stored(page);
+  const header = page.locator(".worktop");
+  await header.getByLabel("Language", { exact: true }).selectOption("ms");
+  await expect(page.getByRole("heading", { name: "Mula di sini" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Data dan privasi anda" }),
+  ).toBeVisible();
+  await page.goto("/?view=repository");
+  await expect(
+    page.getByRole("heading", { name: "Analisis Repositori GitHub" }),
+  ).toBeVisible();
+  await expect(header.getByLabel("Bahasa", { exact: true })).toHaveValue("ms");
+  await header.getByLabel("Bahasa", { exact: true }).selectOption("en");
+  await expect(
+    page.getByRole("heading", { name: "GitHub Repository Intelligence" }),
+  ).toBeVisible();
+  expect(await stored(page)).toEqual(before);
+});

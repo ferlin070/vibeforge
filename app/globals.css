@@ -2337,3 +2337,17 @@ textarea {
     flex-direction: column;
   }
 }
+
+/* Language selection remains available without opening the sidebar. */
+.worktop .language-switch {
+  width: auto;
+  max-width: 100%;
+  margin: 0;
+  padding: 8px 10px;
+  font-size: 12px;
+}
+@media (max-width: 650px) {
+  .worktop .topactions {
+    flex-wrap: wrap;
+  }
+}
