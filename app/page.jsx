@@ -74,7 +74,6 @@ export default function Home() {
     [stage, setStage] = useState("discovery"),
     [mode, setMode] = useState("Plan"),
     [notice, setNotice] = useState(""),
-    [step, setStep] = useState(0),
     [mobile, setMobile] = useState(false),
     [doc, setDoc] = useState(""),
     [session, setSession] = useState(null),
@@ -244,7 +243,6 @@ export default function Home() {
       setStudioDirty(false);
       if (view === "new") {
         setDraft(empty);
-        setStep(0);
       }
       if (view === "docs") setDoc(docBaseline);
       setNotice(
@@ -292,7 +290,6 @@ export default function Home() {
     if (!bypass && !canLeave(dirty ? [dirty] : [], window.confirm.bind(window)))
       return false;
     if (view === "new" || v === "new") {
-      setStep(0);
       setDraft(empty);
     }
     if (view === "docs" && doc !== docBaseline) setDoc(docBaseline);
@@ -591,14 +588,59 @@ export default function Home() {
       </div>
       <nav aria-label={t("Workspace navigation")}>
         {[
-          ["Workspace", nav.slice(0, 4)],
-          ["Build", nav.slice(4, 11)],
-          ["Verify", nav.slice(11, 14)],
-          ["Account", nav.slice(14)],
-        ].map(([label, items]) => (
+          ["Workspace", ["overview", "projects", "new", "studio", "mission"]],
+          ["Account", ["cloud", "guide"]],
+        ].map(([label, ids]) => (
           <div className="navgroup" key={label}>
             <div className="side-label">{t(label)}</div>
-            {items.map((n) => (
+            {ids.map((id) => {
+              const n = nav.find((item) => item[0] === id);
+              return (
+                <button
+                  key={id}
+                  className={view === id ? "nav active" : "nav"}
+                  aria-current={view === id ? "page" : undefined}
+                  onClick={() => go(id)}
+                >
+                  <span aria-hidden="true">{n[1]}</span>
+                  {t(n[2])}
+                </button>
+              );
+            })}
+          </div>
+        ))}
+        <details
+          className="navgroup"
+          open={nav
+            .filter(
+              (n) =>
+                ![
+                  "overview",
+                  "projects",
+                  "new",
+                  "studio",
+                  "mission",
+                  "cloud",
+                  "guide",
+                ].includes(n[0]),
+            )
+            .some((n) => n[0] === view)}
+        >
+          <summary>{t("Advanced tools")}</summary>
+          {nav
+            .filter(
+              (n) =>
+                ![
+                  "overview",
+                  "projects",
+                  "new",
+                  "studio",
+                  "mission",
+                  "cloud",
+                  "guide",
+                ].includes(n[0]),
+            )
+            .map((n) => (
               <button
                 key={n[0]}
                 className={view === n[0] ? "nav active" : "nav"}
@@ -609,8 +651,7 @@ export default function Home() {
                 {t(n[2])}
               </button>
             ))}
-          </div>
-        ))}
+        </details>
       </nav>
       <div className="sidebottom">
         <label>
@@ -700,7 +741,7 @@ export default function Home() {
         </header>
         <main
           className="content"
-          lang={view === "operations" ? language : "en"}
+          lang={["operations", "new"].includes(view) ? language : "en"}
           id="main-content"
           ref={mainRegion}
           tabIndex={-1}
@@ -880,145 +921,109 @@ export default function Home() {
           )}
           {view === "new" && (
             <>
-              <div className="eyebrow">PROJECT STUDIO</div>
-              <h1>Let&apos;s forge your idea.</h1>
-              <p>Three simple steps to a structured project brief.</p>
+              <div className="eyebrow">{t("QUICK START")}</div>
+              <h1>{t("What do you want to build?")}</h1>
+              <p>
+                {t("Start with an idea. You can change the details later.")}
+              </p>
               <div className="steps">
-                {["Project", "Discovery", "Handoff"].map((s, i) => (
-                  <span
-                    key={s}
-                    aria-current={i === step ? "step" : undefined}
-                    className={i === step ? "current" : ""}
-                  >
-                    {i + 1}. {s}
-                  </span>
-                ))}
+                <span className="current" aria-current="step">
+                  1. {t("Idea")}
+                </span>
+                <span>2. {t("Plan")}</span>
+                <span>3. {t("Build")}</span>
               </div>
               <section className="panel form">
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
-                    if (step < 2) setStep(step + 1);
-                    else create();
+                    create();
                   }}
                 >
-                  {step === 0 && (
-                    <>
-                      <label>
-                        Project name
-                        <input
-                          required
-                          maxLength={200}
-                          value={draft.name}
-                          onChange={(e) => field("name", e.target.value)}
-                          placeholder="e.g. Smart Booking"
-                        />
-                      </label>
-                      <label>
-                        Project type
-                        <select
-                          value={draft.type}
-                          onChange={(e) => field("type", e.target.value)}
-                        >
-                          {[
-                            "Website",
-                            "Web application",
-                            "Mobile application",
-                            "Desktop software",
-                            "SaaS",
-                            "AI agent",
-                            "Game",
-                          ].map((s) => (
-                            <option key={s}>{s}</option>
-                          ))}
-                        </select>
-                      </label>
-                    </>
-                  )}
-                  {step === 1 && (
-                    <>
-                      <label>
-                        What do you want to build?
-                        <textarea
-                          required
-                          rows={7}
-                          maxLength={12000}
-                          value={draft.idea}
-                          onChange={(e) => field("idea", e.target.value)}
-                          placeholder="Describe your idea, business problem and desired features..."
-                        />
-                      </label>
-                      {hasSecret(draft.idea) && (
-                        <div className="summary" role="status">
-                          <p>
-                            Possible credential detected. Your idea is unchanged
-                            unless you choose to redact.
-                          </p>
-                          <button
-                            type="button"
-                            className="ghost"
-                            onClick={() =>
-                              field("idea", redactText(draft.idea))
-                            }
-                          >
-                            Redact recognized secrets
-                          </button>
-                        </div>
-                      )}
-                      <label>
-                        Target users (optional)
-                        <input
-                          maxLength={500}
-                          value={draft.audience}
-                          onChange={(e) => field("audience", e.target.value)}
-                          placeholder="e.g. small business owners"
-                        />
-                      </label>
-                    </>
-                  )}
-                  {step === 2 && (
-                    <>
-                      <label>
-                        Preferred coding agent
-                        <select
-                          value={draft.agent}
-                          onChange={(e) => field("agent", e.target.value)}
-                        >
-                          {agents.map((s) => (
-                            <option key={s}>{s}</option>
-                          ))}
-                        </select>
-                      </label>
-                      <div className="summary">
-                        <h3>{draft.name}</h3>
-                        <p>
-                          {draft.type} · {draft.agent}
-                        </p>
-                        <p>{draft.idea}</p>
-                        <small>
-                          Creates a local project and template-based brief, not
-                          generated AI research.
-                        </small>
-                      </div>
-                    </>
-                  )}
-                  <div className="actions">
-                    {step > 0 && (
+                  <label>
+                    {t("Project name")}
+                    <input
+                      required
+                      maxLength={200}
+                      value={draft.name}
+                      onChange={(e) => field("name", e.target.value)}
+                      placeholder={t("e.g. Smart Booking")}
+                    />
+                  </label>
+                  <label>
+                    {t("What do you want to build?")}
+                    <textarea
+                      required
+                      rows={7}
+                      maxLength={12000}
+                      value={draft.idea}
+                      onChange={(e) => field("idea", e.target.value)}
+                      placeholder={t("e.g. A website for customers to book my homestay")}
+                    />
+                  </label>
+                  {hasSecret(draft.idea) && (
+                    <div className="summary" role="status">
+                      <p>
+                        Possible credential detected. Your idea is unchanged
+                        unless you choose to redact.
+                      </p>
                       <button
                         type="button"
                         className="ghost"
-                        onClick={() => setStep(step - 1)}
+                        onClick={() => field("idea", redactText(draft.idea))}
                       >
-                        Back
+                        Redact recognized secrets
                       </button>
-                    )}
-                    <button
-                      disabled={
-                        (step === 0 && !draft.name.trim()) ||
-                        (step === 1 && !draft.idea.trim())
-                      }
-                    >
-                      {step === 2 ? "Create project" : "Continue →"}
+                    </div>
+                  )}
+                  <details>
+                    <summary>{t("Optional project settings")}</summary>
+                    <label>
+                      {t("Project type")}
+                      <select
+                        value={draft.type}
+                        onChange={(e) => field("type", e.target.value)}
+                      >
+                        {[
+                          "Website",
+                          "Web application",
+                          "Mobile application",
+                          "Desktop software",
+                          "SaaS",
+                          "AI agent",
+                          "Game",
+                        ].map((s) => (
+                          <option key={s}>{s}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      {t("Target users (optional)")}
+                      <input
+                        maxLength={500}
+                        value={draft.audience}
+                        onChange={(e) => field("audience", e.target.value)}
+                        placeholder="e.g. small business owners"
+                      />
+                    </label>
+                    <label>
+                      {t("Preferred coding agent")}
+                      <select
+                        value={draft.agent}
+                        onChange={(e) => field("agent", e.target.value)}
+                      >
+                        {agents.map((s) => (
+                          <option key={s}>{s}</option>
+                        ))}
+                      </select>
+                    </label>
+                  </details>
+                  <p>
+                    {t("Saved in this browser. No account or API key needed.")}
+                  </p>
+                  <div className="actions">
+                    <button disabled={!draft.name.trim() || !draft.idea.trim()}>
+                      {t("Create project")}
                     </button>
                   </div>
                 </form>

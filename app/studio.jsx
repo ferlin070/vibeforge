@@ -313,199 +313,14 @@ export default function Studio({
         </select>
       </label>
       <section className="panel">
-        <h2>Generate a full specification</h2>
+        <div className="eyebrow">STEP 2 · PLAN</div>
+        <h2>{b ? "Your project plan" : "Create your first plan"}</h2>
         <p>
-          Choose your AI provider and an available model. Your project
-          description and key are sent through VibeForge only to the selected
-          provider. Provider charges may apply. Keys are not saved in project
-          data or local storage, and are cleared after each request. Do not
-          submit secrets in project descriptions.
+          Start with a ready-made project plan, review the documents, then
+          approve and export your coding kit. No API key needed.
         </p>
-        <div className="providergrid" role="group" aria-label="AI provider">
-          {providers.map((x) => (
-            <button
-              key={x.id}
-              type="button"
-              aria-pressed={provider === x.id}
-              disabled={busy}
-              className={
-                provider === x.id
-                  ? "provider-card selected"
-                  : "provider-card ghost"
-              }
-              onClick={() => {
-                setProvider(x.id);
-                setModel(
-                  ["openai", "gemini", "rootsys"].includes(x.id)
-                    ? x.example
-                    : "",
-                );
-                setKey("");
-                setBaseURL("");
-                setMsg("");
-              }}
-            >
-              <strong>{x.label}</strong>
-              <small>{x.note}</small>
-            </button>
-          ))}
-        </div>
-        {currentProvider.custom && (
-          <section className="summary">
-            <h3>Custom gateway settings</h3>
-            <label>
-              Base URL (HTTPS)
-              <input
-                type="url"
-                value={baseURL}
-                placeholder="https://your-gateway.example/v1"
-                onChange={(e) => setBaseURL(e.target.value)}
-                disabled={busy}
-              />
-            </label>
-            <small>
-              Sign in required for custom gateways. Production requires an
-              administrator-approved host. Public IPv4 HTTPS domain only; no
-              localhost, private IP, custom port or redirect. Your selected
-              gateway receives the key and project data.
-            </small>
-            {provider === "custom-openai" ? (
-              <>
-                <label>
-                  API format
-                  <select
-                    value={format}
-                    onChange={(e) => setFormat(e.target.value)}
-                    disabled={busy}
-                  >
-                    <option value="chat">Chat Completions</option>
-                    <option value="responses">Responses</option>
-                  </select>
-                </label>
-                {format === "chat" && (
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={jsonMode}
-                      onChange={(e) => setJsonMode(e.target.checked)}
-                      disabled={busy}
-                    />{" "}
-                    Request JSON mode (if supported)
-                  </label>
-                )}
-              </>
-            ) : (
-              <label>
-                Authentication
-                <select
-                  value={auth}
-                  onChange={(e) => setAuth(e.target.value)}
-                  disabled={busy}
-                >
-                  <option value="key">x-api-key</option>
-                  <option value="bearer">Bearer token</option>
-                </select>
-              </label>
-            )}
-          </section>
-        )}
-        {p.repository && (
-          <label>
-            <input
-              type="checkbox"
-              checked={includeRepo}
-              onChange={(e) => setIncludeRepo(e.target.checked)}
-              disabled={busy}
-            />{" "}
-            Include saved repository inventory in AI request (explicit opt-in)
-          </label>
-        )}
-        <div className="twocol">
-          {managed ? (
-            <p>
-              Private pilot. Server key only; owner approval and login required.
-            </p>
-          ) : (
-            <label>
-              {currentProvider.label} API key
-              <input
-                type="password"
-                autoComplete="off"
-                value={key}
-                onChange={(e) => setKey(e.target.value)}
-                placeholder={currentProvider.keyHint}
-                disabled={busy}
-              />
-            </label>
-          )}
-          <label>
-            Model ID
-            <input
-              placeholder={currentProvider.example}
-              value={model}
-              onChange={(e) => setModel(e.target.value)}
-              disabled={busy || managed}
-            />
-          </label>
-        </div>
-        {managed && session && (
-          <RootsysStatus key={session.id} session={session} />
-        )}
-        <section className="summary" aria-label="AI model control center">
-          <h3>AI Model Control Center</h3>
-          <p>
-            {modelSummary.provider} · {modelSummary.model || "Select model"}
-          </p>
-          <p>
-            Configuration:{" "}
-            {modelSummary.valid
-              ? "Model ID format accepted"
-              : "Model ID required"}
-            {" · "}
-            {managed
-              ? "Server-managed pilot"
-              : key.trim()
-                ? "Key entered (memory only)"
-                : "Key not entered"}
-          </p>
-          <details>
-            <summary>Preview exact project context sent to provider</summary>
-            <pre>{JSON.stringify(modelSummary.context, null, 2)}</pre>
-          </details>
-          {managed && <p>Prompt profile: {ROOTSYS_PROMPT_VERSION}</p>}
-          {routing && (
-            <div>
-              <p>Routing policy: {routing.policy}</p>
-              <p>Context class: {routing.contextClass}</p>
-              <p>Selected model: {routing.model}</p>
-              <p>Requested output limit: {routing.outputLimit}</p>
-              <p>{routing.reason}</p>
-              {routing.evaluationCandidate && (
-                <p>Evaluation only: {routing.evaluationCandidate}</p>
-              )}
-              <small>No automatic model switching or fallback.</small>
-            </div>
-          )}
-          <small>{modelSummary.notice}</small>
-        </section>
-        <button
-          disabled={
-            busy ||
-            (!managed && !key.trim()) ||
-            !validModel(provider, model) ||
-            (currentProvider.custom && !baseURL.trim())
-          }
-          onClick={generate}
-        >
-          {busy ? "Generating…" : "Generate with AI ✦"}
-        </button>
-        <small className="providerhint">
-          Model examples are illustrative; check availability in your provider
-          account. Ollama is not available in hosted Vercel mode.
-        </small>
         <button
           disabled={busy}
-          className="ghost"
           onClick={() => {
             if (!replaceBlueprint(starterBlueprint(p), "Manual template"))
               setMsg("Replacement cancelled. Existing blueprint retained.");
@@ -513,6 +328,199 @@ export default function Studio({
         >
           Start manual blueprint
         </button>
+        <details>
+          <summary>Optional AI generation and model settings</summary>
+          <h2>Generate a full specification</h2>
+          <p>
+            Choose your AI provider and an available model. Your project
+            description and key are sent through VibeForge only to the selected
+            provider. Provider charges may apply. Keys are not saved in project
+            data or local storage, and are cleared after each request. Do not
+            submit secrets in project descriptions.
+          </p>
+          <div className="providergrid" role="group" aria-label="AI provider">
+            {providers.map((x) => (
+              <button
+                key={x.id}
+                type="button"
+                aria-pressed={provider === x.id}
+                disabled={busy}
+                className={
+                  provider === x.id
+                    ? "provider-card selected"
+                    : "provider-card ghost"
+                }
+                onClick={() => {
+                  setProvider(x.id);
+                  setModel(
+                    ["openai", "gemini", "rootsys"].includes(x.id)
+                      ? x.example
+                      : "",
+                  );
+                  setKey("");
+                  setBaseURL("");
+                  setMsg("");
+                }}
+              >
+                <strong>{x.label}</strong>
+                <small>{x.note}</small>
+              </button>
+            ))}
+          </div>
+          {currentProvider.custom && (
+            <section className="summary">
+              <h3>Custom gateway settings</h3>
+              <label>
+                Base URL (HTTPS)
+                <input
+                  type="url"
+                  value={baseURL}
+                  placeholder="https://your-gateway.example/v1"
+                  onChange={(e) => setBaseURL(e.target.value)}
+                  disabled={busy}
+                />
+              </label>
+              <small>
+                Sign in required for custom gateways. Production requires an
+                administrator-approved host. Public IPv4 HTTPS domain only; no
+                localhost, private IP, custom port or redirect. Your selected
+                gateway receives the key and project data.
+              </small>
+              {provider === "custom-openai" ? (
+                <>
+                  <label>
+                    API format
+                    <select
+                      value={format}
+                      onChange={(e) => setFormat(e.target.value)}
+                      disabled={busy}
+                    >
+                      <option value="chat">Chat Completions</option>
+                      <option value="responses">Responses</option>
+                    </select>
+                  </label>
+                  {format === "chat" && (
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={jsonMode}
+                        onChange={(e) => setJsonMode(e.target.checked)}
+                        disabled={busy}
+                      />{" "}
+                      Request JSON mode (if supported)
+                    </label>
+                  )}
+                </>
+              ) : (
+                <label>
+                  Authentication
+                  <select
+                    value={auth}
+                    onChange={(e) => setAuth(e.target.value)}
+                    disabled={busy}
+                  >
+                    <option value="key">x-api-key</option>
+                    <option value="bearer">Bearer token</option>
+                  </select>
+                </label>
+              )}
+            </section>
+          )}
+          {p.repository && (
+            <label>
+              <input
+                type="checkbox"
+                checked={includeRepo}
+                onChange={(e) => setIncludeRepo(e.target.checked)}
+                disabled={busy}
+              />{" "}
+              Include saved repository inventory in AI request (explicit opt-in)
+            </label>
+          )}
+          <div className="twocol">
+            {managed ? (
+              <p>
+                Private pilot. Server key only; owner approval and login required.
+              </p>
+            ) : (
+              <label>
+                {currentProvider.label} API key
+                <input
+                  type="password"
+                  autoComplete="off"
+                  value={key}
+                  onChange={(e) => setKey(e.target.value)}
+                  placeholder={currentProvider.keyHint}
+                  disabled={busy}
+                />
+              </label>
+            )}
+            <label>
+              Model ID
+              <input
+                placeholder={currentProvider.example}
+                value={model}
+                onChange={(e) => setModel(e.target.value)}
+                disabled={busy || managed}
+              />
+            </label>
+          </div>
+          {managed && session && (
+            <RootsysStatus key={session.id} session={session} />
+          )}
+          <section className="summary" aria-label="AI model control center">
+            <h3>AI Model Control Center</h3>
+            <p>
+              {modelSummary.provider} · {modelSummary.model || "Select model"}
+            </p>
+            <p>
+              Configuration:{" "}
+              {modelSummary.valid
+                ? "Model ID format accepted"
+                : "Model ID required"}
+              {" · "}
+              {managed
+                ? "Server-managed pilot"
+                : key.trim()
+                  ? "Key entered (memory only)"
+                  : "Key not entered"}
+            </p>
+            <details>
+              <summary>Preview exact project context sent to provider</summary>
+              <pre>{JSON.stringify(modelSummary.context, null, 2)}</pre>
+            </details>
+            {managed && <p>Prompt profile: {ROOTSYS_PROMPT_VERSION}</p>}
+            {routing && (
+              <div>
+                <p>Routing policy: {routing.policy}</p>
+                <p>Context class: {routing.contextClass}</p>
+                <p>Selected model: {routing.model}</p>
+                <p>Requested output limit: {routing.outputLimit}</p>
+                <p>{routing.reason}</p>
+                {routing.evaluationCandidate && (
+                  <p>Evaluation only: {routing.evaluationCandidate}</p>
+                )}
+                <small>No automatic model switching or fallback.</small>
+              </div>
+            )}
+            <small>{modelSummary.notice}</small>
+          </section>
+          <button
+            disabled={
+              busy ||
+              (!managed && !key.trim()) ||
+              !validModel(provider, model) ||
+              (currentProvider.custom && !baseURL.trim())
+            }
+            onClick={generate}
+          >
+            {busy ? "Generating…" : "Generate with AI ✦"}
+          </button>
+          <small className="providerhint">
+            Model examples are illustrative; check availability in your provider
+            account. Ollama is not available in hosted Vercel mode.
+          </small>
+        </details>
         {busy && <div className="loading-track" aria-hidden="true" />}
         <p role="status" aria-live="polite">
           {msg}

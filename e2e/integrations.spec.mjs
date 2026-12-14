@@ -187,6 +187,7 @@ test("mocked AI failure and candidate review preserve existing work until apply"
     .locator(".sidebar")
     .getByRole("button", { name: "AI blueprint", exact: true })
     .click();
+  await page.getByText("Optional AI generation and model settings").click();
   const key = page.getByLabel("Google Gemini API key");
   await expect(page.getByLabel("Model ID")).toHaveValue("gemini-2.5-flash");
   const generate = page.getByRole("button", { name: "Generate with AI ✦" });
@@ -540,11 +541,10 @@ test("template library creates a separate unapproved project through the wizard"
   ).toBeVisible();
   await page.getByRole("button", { name: "Use template" }).click();
   await expect(page.getByLabel("Project name")).toHaveValue("Homestay Booking");
-  await page.getByRole("button", { name: "Continue →" }).click();
   await expect(page.getByLabel("What do you want to build?")).toHaveValue(
     /room availability/,
   );
-  await page.getByRole("button", { name: "Continue →" }).click();
+  await page.getByText("Optional project settings", { exact: true }).click();
   await page.getByLabel("Preferred coding agent").selectOption("OpenCode");
   await page
     .getByRole("button", { name: "Create project", exact: true })
