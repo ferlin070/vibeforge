@@ -110,6 +110,12 @@ test("wizard creates project, manual blueprint approves and exports real files",
   await expect(
     page.getByRole("button", { name: "Reopen approval" }),
   ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Continue to coding handoff →" })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Mission Control" }),
+  ).toBeVisible();
 });
 
 test("manual mission handoff and human review unlock next dependency", async ({
@@ -149,7 +155,10 @@ test("manual mission handoff and human review unlock next dependency", async ({
   await expect(
     page.getByRole("button", { name: "Save assignment" }),
   ).toBeEnabled();
-  await page.locator(".sidebar").getByText("Advanced tools", { exact: true }).click();
+  await page
+    .locator(".sidebar")
+    .getByText("Advanced tools", { exact: true })
+    .click();
   await nav(page, "Context manager").click();
   await expect(
     page.getByRole("heading", { name: "Project memory & handoff" }),

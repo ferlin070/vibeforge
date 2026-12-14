@@ -64,6 +64,11 @@ const nav = [
   ["team", "◎", "Team collaboration"],
   ["guide", "?", "Help & privacy"],
 ];
+const primaryNav = ["overview", "projects", "new", "studio", "mission"];
+const accountNav = ["cloud", "guide"];
+const advancedNav = nav.filter(
+  (item) => !primaryNav.includes(item[0]) && !accountNav.includes(item[0]),
+);
 const modes = ["Plan", "Build", "Debug", "Audit", "Improve"];
 export default function Home() {
   const [view, setView] = useState("landing"),
@@ -588,8 +593,8 @@ export default function Home() {
       </div>
       <nav aria-label={t("Workspace navigation")}>
         {[
-          ["Workspace", ["overview", "projects", "new", "studio", "mission"]],
-          ["Account", ["cloud", "guide"]],
+          ["Workspace", primaryNav],
+          ["Account", accountNav],
         ].map(([label, ids]) => (
           <div className="navgroup" key={label}>
             <div className="side-label">{t(label)}</div>
@@ -611,46 +616,20 @@ export default function Home() {
         ))}
         <details
           className="navgroup"
-          open={nav
-            .filter(
-              (n) =>
-                ![
-                  "overview",
-                  "projects",
-                  "new",
-                  "studio",
-                  "mission",
-                  "cloud",
-                  "guide",
-                ].includes(n[0]),
-            )
-            .some((n) => n[0] === view)}
+          open={advancedNav.some((n) => n[0] === view)}
         >
           <summary>{t("Advanced tools")}</summary>
-          {nav
-            .filter(
-              (n) =>
-                ![
-                  "overview",
-                  "projects",
-                  "new",
-                  "studio",
-                  "mission",
-                  "cloud",
-                  "guide",
-                ].includes(n[0]),
-            )
-            .map((n) => (
-              <button
-                key={n[0]}
-                className={view === n[0] ? "nav active" : "nav"}
-                aria-current={view === n[0] ? "page" : undefined}
-                onClick={() => go(n[0])}
-              >
-                <span aria-hidden="true">{n[1]}</span>
-                {t(n[2])}
-              </button>
-            ))}
+          {advancedNav.map((n) => (
+            <button
+              key={n[0]}
+              className={view === n[0] ? "nav active" : "nav"}
+              aria-current={view === n[0] ? "page" : undefined}
+              onClick={() => go(n[0])}
+            >
+              <span aria-hidden="true">{n[1]}</span>
+              {t(n[2])}
+            </button>
+          ))}
         </details>
       </nav>
       <div className="sidebottom">
@@ -669,9 +648,7 @@ export default function Home() {
           </select>
         </label>
         <p>
-          {t(
-            "Navigation and operations only; other modules remain in English.",
-          )}
+          {t("Navigation, quick start and operations; other modules in English.")}
         </p>
         <div className="local">
           <i /> {t(session ? "Cloud session active" : "Local-first mode")}
@@ -923,9 +900,7 @@ export default function Home() {
             <>
               <div className="eyebrow">{t("QUICK START")}</div>
               <h1>{t("What do you want to build?")}</h1>
-              <p>
-                {t("Start with an idea. You can change the details later.")}
-              </p>
+              <p>{t("Start with an idea. You can change the details later.")}</p>
               <div className="steps">
                 <span className="current" aria-current="step">
                   1. {t("Idea")}
@@ -1040,6 +1015,7 @@ export default function Home() {
               select={selectProject}
               update={updateActive}
               onDirtyChange={setStudioDirty}
+              openMission={() => go("mission")}
               newProject={() => go("new")}
             />
           )}

@@ -637,6 +637,7 @@ test("collaboration shares only a brief and imports an independent draft", async
   await expect(
     page.getByRole("heading", { name: token.user.email }),
   ).toBeVisible();
+  await page.locator(".sidebar").getByText("Advanced tools").click();
   await page
     .locator(".sidebar")
     .getByRole("button", { name: "Team collaboration" })
@@ -755,6 +756,7 @@ test("team workspace owner creates a workspace and publishes an independent brie
   await expect(
     page.getByRole("heading", { name: token.user.email }),
   ).toBeVisible();
+  await page.locator(".sidebar").getByText("Advanced tools").click();
   await page
     .locator(".sidebar")
     .getByRole("button", { name: "Team collaboration" })

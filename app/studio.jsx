@@ -37,6 +37,7 @@ export default function Studio({
   select,
   update,
   newProject,
+  openMission,
   session,
   onDirtyChange,
 }) {
@@ -658,6 +659,11 @@ export default function Studio({
             >
               {p.blueprintApproved ? "Reopen approval" : "Approve blueprint"}
             </button>
+            {p.blueprintApproved && (
+              <button disabled={busy} onClick={openMission}>
+                Continue to coding handoff →
+              </button>
+            )}
             <button
               disabled={busy}
               className="ghost"
