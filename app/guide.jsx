@@ -42,9 +42,13 @@ export default function Guide({ go, projects, exportAll, clearAll, language }) {
   ];
   return (
     <>
-      <div className="eyebrow">{tr("VIBEFORGE · PRIVATE RELEASE CANDIDATE")}</div>
+      <div className="eyebrow">
+        {tr("VIBEFORGE · PRIVATE RELEASE CANDIDATE")}
+      </div>
       <h1>{tr("Start here")}</h1>
-      <p>{tr("From idea to production, with human oversight at every stage.")}</p>
+      <p>
+        {tr("From idea to production, with human oversight at every stage.")}
+      </p>
       <section className="panel studioPanel">
         <h2>{tr("Choose your starting point")}</h2>
         <p>
@@ -53,7 +57,9 @@ export default function Guide({ go, projects, exportAll, clearAll, language }) {
           )}
         </p>
         <div className="actions">
-          <button onClick={() => go("new")}>{tr("Start a local project")}</button>
+          <button onClick={() => go("new")}>
+            {tr("Start a local project")}
+          </button>
           <button className="ghost" onClick={() => go("cloud")}>
             {tr("Set up cloud access")}
           </button>

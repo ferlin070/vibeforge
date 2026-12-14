@@ -490,7 +490,9 @@ export default function Studio({
                   : "Key not entered"}
             </p>
             <details>
-              <summary>{tr("Preview exact project context sent to provider")}</summary>
+              <summary>
+                {tr("Preview exact project context sent to provider")}
+              </summary>
               <pre>{JSON.stringify(modelSummary.context, null, 2)}</pre>
             </details>
             {managed && <p>Prompt profile: {ROOTSYS_PROMPT_VERSION}</p>}
@@ -651,7 +653,9 @@ export default function Studio({
                   if (
                     p.blueprintApproved ||
                     confirm(
-                      tr("I have reviewed documents, assumptions and open questions. Approve this blueprint?"),
+                      tr(
+                        "I have reviewed documents, assumptions and open questions. Approve this blueprint?",
+                      ),
                     )
                   )
                     update({ blueprintApproved: !p.blueprintApproved });
@@ -660,7 +664,9 @@ export default function Studio({
                 }
               }}
             >
-              {tr(p.blueprintApproved ? "Reopen approval" : "Approve blueprint")}
+              {tr(
+                p.blueprintApproved ? "Reopen approval" : "Approve blueprint",
+              )}
             </button>
             {p.blueprintApproved && (
               <button disabled={busy} onClick={openMission}>

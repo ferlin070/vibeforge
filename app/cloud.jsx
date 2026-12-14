@@ -225,7 +225,9 @@ export default function Cloud({
                 "Keep a cloud snapshot of your planning documents and restore them whenever you need them.",
               )}
             </p>
-            <div className="authbenefit">{tr("✓ Owner-only database access")}</div>
+            <div className="authbenefit">
+              {tr("✓ Owner-only database access")}
+            </div>
             <div className="authbenefit">{tr("✓ Manual save and restore")}</div>
             <div className="authbenefit">{tr("✓ Local-first workspace")}</div>
           </aside>
@@ -256,9 +258,11 @@ export default function Cloud({
             </div>
             <h2>{tr(register ? "Create your account" : "Welcome back")}</h2>
             <p>
-              {tr(register
-                ? "Register and confirm your email to use cloud snapshots."
-                : "Sign in to access cloud snapshots and authenticated services.")}
+              {tr(
+                register
+                  ? "Register and confirm your email to use cloud snapshots."
+                  : "Sign in to access cloud snapshots and authenticated services.",
+              )}
             </p>
             <form
               onSubmit={(e) => {
@@ -292,7 +296,13 @@ export default function Cloud({
                 className="fullwidth"
                 disabled={busy || !email.includes("@") || password.length < 8}
               >
-                {tr(busy ? "Please wait…" : register ? "Create account" : "Sign in")}
+                {tr(
+                  busy
+                    ? "Please wait…"
+                    : register
+                      ? "Create account"
+                      : "Sign in",
+                )}
               </button>
             </form>
             <button

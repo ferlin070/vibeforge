@@ -65,7 +65,9 @@ export default function Portfolio({ projects, selected, navigate, language }) {
           >
             {["All", "Planning", "Implementation", "Review release"].map(
               (name) => (
-                <option key={name} value={name}>{tr(name)}</option>
+                <option key={name} value={name}>
+                  {tr(name)}
+                </option>
               ),
             )}
           </select>
@@ -108,7 +110,9 @@ export default function Portfolio({ projects, selected, navigate, language }) {
       </div>
       {!visible.length && (
         <div className="portfolio-empty">
-          <p>{tr(entries.length ? "No matching projects." : "No projects yet.")}</p>
+          <p>
+            {tr(entries.length ? "No matching projects." : "No projects yet.")}
+          </p>
           <button
             className="ghost"
             onClick={() => {

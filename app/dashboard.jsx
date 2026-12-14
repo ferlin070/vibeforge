@@ -14,9 +14,17 @@ export default function DashboardFocus({ project, navigate, language }) {
       <div className="focus-card">
         <div className="eyebrow">{tr("ACTIVE PROJECT · COMMAND CENTER")}</div>
         <h2>{project?.name || tr("Your next build")}</h2>
-        <p>{project?.type ? tr(project.type) : tr("Start with a structured project brief.")}</p>
+        <p>
+          {project?.type
+            ? tr(project.type)
+            : tr("Start with a structured project brief.")}
+        </p>
         <div className="focus-status">
-          {tr(project?.blueprintApproved ? "Blueprint approved" : "Blueprint not approved")}
+          {tr(
+            project?.blueprintApproved
+              ? "Blueprint approved"
+              : "Blueprint not approved",
+          )}
           {" · "}
           {project?.agent || "Universal"}
         </div>
@@ -43,7 +51,9 @@ export default function DashboardFocus({ project, navigate, language }) {
             </div>
           ))}
         </div>
-        <button onClick={() => navigate(d.next.view)}>{tr(d.next.label)} →</button>
+        <button onClick={() => navigate(d.next.view)}>
+          {tr(d.next.label)} →
+        </button>
       </div>
       <div className="focus-card">
         <div className="eyebrow">{tr("RELEASE EVIDENCE")}</div>

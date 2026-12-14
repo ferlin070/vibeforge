@@ -648,9 +648,7 @@ export default function Home() {
           </select>
         </label>
         <p>
-          {t(
-            "Some advanced tools and generated content remain in English.",
-          )}
+          {t("Some advanced tools and generated content remain in English.")}
         </p>
         <div className="local">
           <i /> {t(session ? "Cloud session active" : "Local-first mode")}
@@ -714,8 +712,12 @@ export default function Home() {
               value={language}
               onChange={(event) => changeLanguage(event.target.value)}
             >
-              <option value="en" lang="en">English</option>
-              <option value="ms" lang="ms">Bahasa Malaysia</option>
+              <option value="en" lang="en">
+                English
+              </option>
+              <option value="ms" lang="ms">
+                Bahasa Malaysia
+              </option>
             </select>
             <button
               className="ghost accountchip"
@@ -729,7 +731,21 @@ export default function Home() {
         </header>
         <main
           className="content"
-          lang={["overview", "projects", "operations", "new", "guide", "repository", "studio", "mission", "cloud"].includes(view) ? language : "en"}
+          lang={
+            [
+              "overview",
+              "projects",
+              "operations",
+              "new",
+              "guide",
+              "repository",
+              "studio",
+              "mission",
+              "cloud",
+            ].includes(view)
+              ? language
+              : "en"
+          }
           id="main-content"
           ref={mainRegion}
           tabIndex={-1}
@@ -750,7 +766,9 @@ export default function Home() {
                       "Plan smarter. Give every coding agent the context it deserves.",
                     )}
                   </p>
-                  <button onClick={() => go("new")}>{t("Create a project ↗")}</button>
+                  <button onClick={() => go("new")}>
+                    {t("Create a project ↗")}
+                  </button>
                 </div>
                 <div className="forgegraphic" aria-hidden="true">
                   <div className="forge-ring">
@@ -842,12 +860,18 @@ export default function Home() {
               {!visible.length && (
                 <section className="panel empty">
                   <h2>
-                    {t(projects.length ? "No matching projects" : "No projects yet")}
+                    {t(
+                      projects.length
+                        ? "No matching projects"
+                        : "No projects yet",
+                    )}
                   </h2>
                   <p>
-                    {t(projects.length
-                      ? "Try a different search or reset the filters."
-                      : "Create a project to start planning.")}
+                    {t(
+                      projects.length
+                        ? "Try a different search or reset the filters."
+                        : "Create a project to start planning.",
+                    )}
                   </p>
                   {projects.length ? (
                     <button
@@ -860,7 +884,9 @@ export default function Home() {
                       {t("Reset filters")}
                     </button>
                   ) : (
-                    <button onClick={() => go("new")}>{t("Create project")}</button>
+                    <button onClick={() => go("new")}>
+                      {t("Create project")}
+                    </button>
                   )}
                 </section>
               )}
@@ -984,7 +1010,9 @@ export default function Home() {
                           "AI agent",
                           "Game",
                         ].map((s) => (
-                          <option key={s} value={s}>{t(s)}</option>
+                          <option key={s} value={s}>
+                            {t(s)}
+                          </option>
                         ))}
                       </select>
                     </label>
@@ -1112,7 +1140,9 @@ export default function Home() {
                 clearAll={() => {
                   if (
                     confirm(
-                      t("Permanently remove every local project from this browser? Cloud snapshots are not deleted. Export first if needed."),
+                      t(
+                        "Permanently remove every local project from this browser? Cloud snapshots are not deleted. Export first if needed.",
+                      ),
                     )
                   ) {
                     setProjects([]);

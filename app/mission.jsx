@@ -193,9 +193,14 @@ export default function Mission({
           <button onClick={openStudio}>{tr("Open Blueprint Studio →")}</button>
         </section>
       )}
-      <section className="panel studioPanel" aria-label={tr("Agent coordination")}>
+      <section
+        className="panel studioPanel"
+        aria-label={tr("Agent coordination")}
+      >
         <h2>{tr("Multi-agent coordination")}</h2>
-        <p>{tr("Suggested next actions. No automatic dispatch or execution.")}</p>
+        <p>
+          {tr("Suggested next actions. No automatic dispatch or execution.")}
+        </p>
         <p>
           {queue.actionable.length} actionable · {queue.blocked.length} blocked
           · {queue.awaitingApproval} awaiting approval · {queue.reviewed}{" "}
@@ -245,7 +250,9 @@ export default function Mission({
                 "In review",
                 "Reviewed",
               ].map((x) => (
-                <option key={x} value={x}>{tr(x)}</option>
+                <option key={x} value={x}>
+                  {tr(x)}
+                </option>
               ))}
             </select>
           </label>
@@ -380,7 +387,9 @@ export default function Mission({
             onClick={() => {
               if (
                 confirm(
-                  tr("Confirm you manually sent this task to the selected coding agent?"),
+                  tr(
+                    "Confirm you manually sent this task to the selected coding agent?",
+                  ),
                 )
               )
                 run(() => handoffTask(p, t.id, now()));
@@ -479,7 +488,9 @@ export default function Mission({
             onClick={() => {
               if (
                 confirm(
-                  tr("Confirm you reviewed the evidence and acceptance criteria?"),
+                  tr(
+                    "Confirm you reviewed the evidence and acceptance criteria?",
+                  ),
                 )
               )
                 run(() => reviewMission(p, t.id, true, now()));
@@ -493,7 +504,9 @@ export default function Mission({
             onClick={() => {
               if (
                 confirm(
-                  tr("Reopen this task and clear downstream evidence and handoff status?"),
+                  tr(
+                    "Reopen this task and clear downstream evidence and handoff status?",
+                  ),
                 )
               ) {
                 run(() => reviewMission(p, t.id, false, now()));
@@ -518,7 +531,9 @@ export default function Mission({
             </div>
           </article>
         ))}
-        {!p.mission?.history?.length && <p>{tr("No mission activity recorded.")}</p>}
+        {!p.mission?.history?.length && (
+          <p>{tr("No mission activity recorded.")}</p>
+        )}
       </section>
       <p role="status">{msg}</p>
     </>

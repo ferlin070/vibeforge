@@ -95,7 +95,10 @@ export default function Repository({
         <span className="repo-badge">{tr("Read-only access")}</span>
       </header>
       <div className="repo-layout">
-        <section className="panel repo-connect" aria-label={tr("Repository scan")}>
+        <section
+          className="panel repo-connect"
+          aria-label={tr("Repository scan")}
+        >
           <div className="eyebrow">{tr("01 / CONNECT")}</div>
           <h2>{tr("Scan a repository")}</h2>
           <p>{tr("Choose a project and paste the GitHub repository link.")}</p>
@@ -186,7 +189,9 @@ export default function Repository({
             </li>
             <li>
               <strong>{tr("Searchable file inventory")}</strong>
-              <small>{tr("Captured paths and a downloadable JSON report")}</small>
+              <small>
+                {tr("Captured paths and a downloadable JSON report")}
+              </small>
             </li>
           </ol>
           <div className="repo-note">
@@ -200,7 +205,10 @@ export default function Repository({
         </aside>
       </div>
       {!result && (
-        <section className="panel repo-empty" aria-label={tr("Inventory status")}>
+        <section
+          className="panel repo-empty"
+          aria-label={tr("Inventory status")}
+        >
           <span className="repo-icon" aria-hidden="true">
             ▤
           </span>
