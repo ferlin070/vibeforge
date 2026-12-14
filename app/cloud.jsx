@@ -1,10 +1,11 @@
 "use client";
+import { translate } from "../lib/language.mjs";
 import {
   saveSnapshotSafely,
   deleteSnapshotSafely,
   snapshotDraft,
 } from "../lib/workspace.mjs";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { validateSnapshot } from "../lib/project-schema.mjs";
 import {
   cloudConfigured,
@@ -25,7 +26,10 @@ export default function Cloud({
   clearRecovery,
   onContinue,
   onDraftCopy,
+  onSignOut,
+  language,
 }) {
+  const tr = (key) => translate(language, key);
   const [email, setEmail] = useState(""),
     [password, setPassword] = useState(""),
     [register, setRegister] = useState(false),
@@ -34,6 +38,13 @@ export default function Cloud({
     [remote, setRemote] = useState([]),
     [remoteOwner, setRemoteOwner] = useState(""),
     [newPassword, setNewPassword] = useState("");
+  const active = useRef(false);
+  useEffect(() => {
+    active.current = true;
+    return () => {
+      active.current = false;
+    };
+  }, []);
   const configured = cloudConfigured;
   const request = cloudRequest;
   const auth = async (signup) => {
@@ -46,6 +57,7 @@ export default function Cloud({
           : "/auth/v1/token?grant_type=password",
         { method: "POST", body: JSON.stringify({ email, password }) },
       );
+      if (!active.current) return;
       if (d.access_token && d.user?.id) {
         setSession(sessionFrom(d));
         setMsg("Signed in. Cloud snapshots require explicit save/load.");
@@ -83,6 +95,7 @@ export default function Cloud({
           return false;
         }
       });
+      if (!active.current) return;
       setRemote(valid);
       setRemoteOwner(session.id);
       setMsg(
@@ -104,6 +117,7 @@ export default function Cloud({
             "\nRecognized secret patterns will be redacted in the cloud copy. Local text is unchanged. If the cloud version changes during this operation, the save is rejected.",
         ),
       );
+      if (!active.current) return;
       if (result.status === "cancelled") {
         setMsg("Save cancelled. Existing snapshot retained.");
         return;
@@ -133,16 +147,16 @@ export default function Cloud({
   };
   return (
     <>
-      <div className="eyebrow">ACCOUNT & BACKUPS</div>
-      <h1>Cloud account</h1>
+      <div className="eyebrow">{tr("ACCOUNT & BACKUPS")}</div>
+      <h1>{tr("Cloud account")}</h1>
       <p>
-        Optional account and explicit project backups. Local projects remain on
-        this browser even when you sign out; use a private browser profile on
-        shared computers.
+        {tr(
+          "Optional account and explicit project backups. Local projects remain on this browser even when you sign out; use a private browser profile on shared computers.",
+        )}
       </p>
       {!configured ? (
         <section className="panel">
-          <h2>Cloud not configured</h2>
+          <h2>{tr("Cloud not configured")}</h2>
           <p>
             Set the Supabase project URL and publishable key, and apply the
             database setup from docs/CLOUD_SETUP.md. Local mode remains
@@ -151,7 +165,7 @@ export default function Cloud({
         </section>
       ) : recoveryToken ? (
         <section className="panel form">
-          <h2>Choose a new password</h2>
+          <h2>{tr("Choose a new password")}</h2>
           <p>
             Use the recovery link to change your password. You will sign in
             again afterwards.
@@ -162,6 +176,7 @@ export default function Cloud({
               if (!busy)
                 run(async () => {
                   await resetRecoveredPassword(recoveryToken, newPassword);
+                  if (!active.current) return;
                   setNewPassword("");
                   clearRecovery();
                   setSession(null);
@@ -170,7 +185,7 @@ export default function Cloud({
             }}
           >
             <label>
-              New password
+              {tr("New password")}
               <input
                 required
                 type="password"
@@ -182,7 +197,7 @@ export default function Cloud({
               />
             </label>
             <button disabled={busy || newPassword.length < 8}>
-              Update password
+              {tr("Update password")}
             </button>
           </form>
           <button
@@ -193,25 +208,28 @@ export default function Cloud({
               setNewPassword("");
             }}
           >
-            Cancel recovery
+            {tr("Cancel recovery")}
           </button>
         </section>
       ) : !session ? (
         <div className="authlayout">
           <aside className="authart">
-            <span className="eyebrow">VIBEFORGE CLOUD</span>
+            <span className="eyebrow">{tr("VIBEFORGE CLOUD")}</span>
             <h2>
-              Your ideas.
+              {tr("Your ideas.")}
               <br />
-              Always within reach.
+              {tr("Always within reach.")}
             </h2>
             <p>
-              Keep a cloud snapshot of your planning documents and restore them
-              whenever you need them.
+              {tr(
+                "Keep a cloud snapshot of your planning documents and restore them whenever you need them.",
+              )}
             </p>
-            <div className="authbenefit">✓ Owner-only database access</div>
-            <div className="authbenefit">✓ Manual save and restore</div>
-            <div className="authbenefit">✓ Local-first workspace</div>
+            <div className="authbenefit">
+              {tr("✓ Owner-only database access")}
+            </div>
+            <div className="authbenefit">{tr("✓ Manual save and restore")}</div>
+            <div className="authbenefit">{tr("✓ Local-first workspace")}</div>
           </aside>
           <section className="panel form authform">
             <div className="authtabs">
@@ -224,7 +242,7 @@ export default function Cloud({
                 }}
                 disabled={busy}
               >
-                Sign in
+                {tr("Sign in")}
               </button>
               <button
                 className={register ? "" : "ghost"}
@@ -235,14 +253,16 @@ export default function Cloud({
                 }}
                 disabled={busy}
               >
-                Register
+                {tr("Register")}
               </button>
             </div>
-            <h2>{register ? "Create your account" : "Welcome back"}</h2>
+            <h2>{tr(register ? "Create your account" : "Welcome back")}</h2>
             <p>
-              {register
-                ? "Register and confirm your email to use cloud snapshots."
-                : "Sign in to access cloud snapshots and authenticated services."}
+              {tr(
+                register
+                  ? "Register and confirm your email to use cloud snapshots."
+                  : "Sign in to access cloud snapshots and authenticated services.",
+              )}
             </p>
             <form
               onSubmit={(e) => {
@@ -252,7 +272,7 @@ export default function Cloud({
               }}
             >
               <label>
-                Email
+                {tr("Email")}
                 <input
                   required
                   type="email"
@@ -262,7 +282,7 @@ export default function Cloud({
                 />
               </label>
               <label>
-                Password
+                {tr("Password")}
                 <input
                   required
                   minLength={8}
@@ -276,11 +296,13 @@ export default function Cloud({
                 className="fullwidth"
                 disabled={busy || !email.includes("@") || password.length < 8}
               >
-                {busy
-                  ? "Please wait…"
-                  : register
-                    ? "Create account"
-                    : "Sign in"}
+                {tr(
+                  busy
+                    ? "Please wait…"
+                    : register
+                      ? "Create account"
+                      : "Sign in",
+                )}
               </button>
             </form>
             <button
@@ -299,7 +321,7 @@ export default function Cloud({
                 })
               }
             >
-              Forgot password?
+              {tr("Forgot password?")}
             </button>
             <button
               className="ghost"
@@ -317,20 +339,20 @@ export default function Cloud({
                 })
               }
             >
-              Resend confirmation
+              {tr("Resend confirmation")}
             </button>
             <button className="ghost fullwidth" onClick={onContinue}>
-              Continue in local mode →
+              {tr("Continue in local mode →")}
             </button>
             <small>
-              Registration and recovery emails require an approved callback URL
-              and working email delivery. If unavailable, use local mode or
-              contact the service operator.
+              {tr(
+                "Registration and recovery emails require an approved callback URL and working email delivery. If unavailable, use local mode or contact the service operator.",
+              )}
             </small>
             <small>
-              Session stays in memory across workspace navigation; sign in again
-              after reload or refresh failure. Access and refresh tokens are
-              held only in memory. Local data is not cleared when signing out.
+              {tr(
+                "Session stays in memory across workspace navigation; sign in again after reload or refresh failure. Access and refresh tokens are held only in memory. Local data is not cleared when signing out.",
+              )}
             </small>
           </section>
         </div>
@@ -338,20 +360,20 @@ export default function Cloud({
         <section className="panel">
           <div className="sectionhead">
             <div>
-              <span className="eyebrow">AUTHENTICATED</span>
+              <span className="eyebrow">{tr("AUTHENTICATED")}</span>
               <h2>{session.email}</h2>
             </div>
             <button className="ghost" onClick={onContinue}>
-              Go to workspace →
+              {tr("Go to workspace →")}
             </button>
           </div>
           <label>
-            Local project
+            {tr("Local project")}
             <select
               value={selected}
               onChange={(e) => setSelected(e.target.value)}
             >
-              <option value="">Choose project</option>
+              <option value="">{tr("Choose project")}</option>
               {projects.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
@@ -360,35 +382,22 @@ export default function Cloud({
             </select>
           </label>
           <p>
-            Backups are manual. Saves check the existing cloud version and
-            reject concurrent changes.
+            {tr(
+              "Backups are manual. Saves check the existing cloud version and reject concurrent changes.",
+            )}
           </p>
           <button disabled={busy || !selected} onClick={save}>
-            Save cloud snapshot
+            {tr("Save cloud snapshot")}
           </button>
           <button className="ghost" disabled={busy} onClick={load}>
-            List snapshots
+            {tr("List snapshots")}
           </button>
           <button
             className="ghost"
             disabled={busy}
-            onClick={() =>
-              run(async () => {
-                try {
-                  await request(
-                    "/auth/v1/logout",
-                    { method: "POST" },
-                    session.token,
-                  );
-                } finally {
-                  setSession(null);
-                  setRemote([]);
-                  setMsg("Signed out locally.");
-                }
-              })
-            }
+            onClick={() => onSignOut(session)}
           >
-            Sign out
+            {tr("Sign out")}
           </button>
           {remoteOwner === session.id &&
             remote.map((row) => (
@@ -398,7 +407,7 @@ export default function Cloud({
                   <small>{row.updated_at}</small>
                 </div>
                 <button disabled={busy} onClick={() => restore(row)}>
-                  Restore local copy
+                  {tr("Restore local copy")}
                 </button>
                 <button
                   className="ghost"
@@ -425,7 +434,7 @@ export default function Cloud({
                     }
                   }}
                 >
-                  Restore as new draft
+                  {tr("Restore as new draft")}
                 </button>
                 <button
                   className="ghost"
@@ -451,7 +460,7 @@ export default function Cloud({
                     })
                   }
                 >
-                  Delete
+                  {tr("Delete")}
                 </button>
               </article>
             ))}

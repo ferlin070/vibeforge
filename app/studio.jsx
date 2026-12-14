@@ -1,4 +1,5 @@
 "use client";
+import { translate } from "../lib/language.mjs";
 import {
   redactText,
   redactData,
@@ -8,6 +9,16 @@ import {
 } from "../lib/redact.mjs";
 import { useState, useEffect } from "react";
 import Architect from "./architect.jsx";
+import RootsysStatus from "./rootsys-status.jsx";
+import { ROOTSYS_PROMPT_VERSION } from "../lib/rootsys-prompt.mjs";
+import { rootsysRoutePlan } from "../lib/rootsys-router.mjs";
+import {
+  generationContext,
+  generationSummary,
+  geminiUsage,
+  estimateGeminiCost,
+  generationRecord,
+} from "../lib/model-control.mjs";
 import { scoreBlueprint } from "../lib/blueprint-quality.mjs";
 import {
   sections,
@@ -27,12 +38,15 @@ export default function Studio({
   select,
   update,
   newProject,
+  openMission,
   session,
   onDirtyChange,
+  language,
 }) {
+  const tr = (key) => translate(language, key);
   const [key, setKey] = useState(""),
-    [model, setModel] = useState("gpt-4.1-mini"),
-    [provider, setProvider] = useState("openai"),
+    [model, setModel] = useState(providerById("gemini").example),
+    [provider, setProvider] = useState("gemini"),
     [baseURL, setBaseURL] = useState(""),
     [format, setFormat] = useState("chat"),
     [auth, setAuth] = useState("key"),
@@ -44,7 +58,10 @@ export default function Studio({
     [reading, setReading] = useState(false),
     [taskId, setTaskId] = useState(""),
     [report, setReport] = useState(""),
-    [candidate, setCandidate] = useState(null);
+    [candidate, setCandidate] = useState(null),
+    [history, setHistory] = useState(null);
+  const historyOwner = session?.id || null;
+  const records = history?.owner === historyOwner ? history.records : [];
   const dirty =
     !!candidate ||
     (!!report.trim() &&
@@ -59,12 +76,16 @@ export default function Studio({
   if (!p)
     return (
       <section className="panel">
-        <h1>AI Blueprint Studio</h1>
-        <p>Create a project first.</p>
-        <button onClick={newProject}>Create project</button>
+        <h1>{tr("AI Blueprint Studio")}</h1>
+        <p>{tr("Create a project first.")}</p>
+        <button onClick={newProject}>{tr("Create project")}</button>
       </section>
     );
   const currentProvider = providerById(provider);
+  const managed = currentProvider.managed === true;
+  const usage = candidate?.usage;
+  const modelSummary = generationSummary(provider, model, p, includeRepo);
+  const routing = managed ? rootsysRoutePlan(modelSummary.context) : null;
   const b = p.blueprint,
     evidence = p.evidence || {},
     t = b?.tasks.find((x) => x.id === taskId) || b?.tasks[0];
@@ -76,13 +97,15 @@ export default function Studio({
   };
   const generate = async () => {
     if (busy) return;
-    if (!key.trim()) {
+    if (!managed && !key.trim()) {
       setMsg("Enter your selected provider API key.");
       return;
     }
     if (
       !session &&
-      (currentProvider.custom || process.env.NODE_ENV !== "development")
+      (managed ||
+        currentProvider.custom ||
+        process.env.NODE_ENV !== "development")
     ) {
       setMsg(
         "Sign in via Cloud account to generate with AI on hosted deployments. Manual blueprint mode remains available.",
@@ -98,35 +121,47 @@ export default function Studio({
     )
       return;
     if (
-      b &&
       !confirm(
-        "Generate a candidate blueprint? Provider charges may apply. Existing work is unchanged until you confirm the impact.",
+        "Generate a candidate with " +
+          currentProvider.label +
+          " / " +
+          model +
+          "? Provider charges may apply. Existing work is unchanged until you confirm the impact.",
       )
     )
       return;
     setBusy(true);
     setCandidate(null);
     setMsg("Generating validated documents and tasks...");
+    const started = Date.now();
+    const record = (status, usage) => {
+      const entry = generationRecord(
+        provider,
+        model,
+        status,
+        started,
+        Date.now(),
+        usage,
+      );
+      setHistory((previous) => ({
+        owner: historyOwner,
+        records: [
+          entry,
+          ...(previous?.owner === historyOwner ? previous.records : []),
+        ].slice(0, 20),
+      }));
+    };
     try {
       const res = await fetch("/api/blueprint", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           ...(session?.token ? { "x-vibeforge-session": session.token } : {}),
-          "x-provider-key": key.trim(),
+          ...(!managed ? { "x-provider-key": key.trim() } : {}),
         },
         signal: AbortSignal.timeout(65000),
         body: JSON.stringify({
-          project: redactData({
-            name: p.name,
-            type: p.type,
-            idea: p.idea,
-            audience: p.audience,
-            agent: p.agent,
-            repositoryContext: includeRepo
-              ? JSON.stringify(p.repository || {}).slice(0, 8000)
-              : "",
-          }),
+          project: generationContext(p, includeRepo),
           model,
           provider,
           custom: { baseURL, format, auth, jsonMode },
@@ -139,11 +174,14 @@ export default function Studio({
         blueprint,
         source: "AI-generated draft · " + currentProvider.label + " / " + model,
         base: p,
+        usage: provider === "gemini" ? geminiUsage(data.usage) : null,
       });
+      record("success", data.usage);
       setMsg(
         "Candidate generated. Review its quality and apply explicitly. Existing work is unchanged.",
       );
     } catch (e) {
+      record("failure", null);
       setMsg(
         (e.name === "TimeoutError" || e.name === "AbortError"
           ? "Request timed out."
@@ -239,8 +277,8 @@ export default function Studio({
   };
   return (
     <>
-      <div className="eyebrow">VIBEFORGE INTELLIGENCE</div>
-      <h1>AI Blueprint Studio</h1>
+      <div className="eyebrow">{tr("VIBEFORGE INTELLIGENCE")}</div>
+      <h1>{tr("AI Blueprint Studio")}</h1>
       {(hasSecret(p.idea) || hasSecret(p.document)) && (
         <div role="status" className="summary">
           <p>
@@ -265,7 +303,7 @@ export default function Studio({
         </div>
       )}
       <label className="projectselect">
-        Active project
+        {tr("Active project")}
         <select
           disabled={busy}
           value={selected}
@@ -279,172 +317,261 @@ export default function Studio({
         </select>
       </label>
       <section className="panel">
-        <h2>Generate a full specification</h2>
+        <div className="eyebrow">{tr("STEP 2 · PLAN")}</div>
+        <h2>{tr(b ? "Your project plan" : "Create your first plan")}</h2>
         <p>
-          Choose your AI provider and an available model. Your project
-          description and key are sent through VibeForge only to the selected
-          provider. Provider charges may apply. Keys are not saved in project
-          data or local storage, and are cleared after each request. Do not
-          submit secrets in project descriptions.
+          {tr(
+            "Start with a ready-made project plan, review the documents, then approve and export your coding kit. No API key needed.",
+          )}
         </p>
-        <div className="providergrid" role="group" aria-label="AI provider">
-          {providers.map((x) => (
-            <button
-              key={x.id}
-              type="button"
-              aria-pressed={provider === x.id}
-              disabled={busy}
-              className={
-                provider === x.id
-                  ? "provider-card selected"
-                  : "provider-card ghost"
-              }
-              onClick={() => {
-                setProvider(x.id);
-                setModel(x.id === "openai" ? x.example : "");
-                setKey("");
-                setBaseURL("");
-                setMsg("");
-              }}
-            >
-              <strong>{x.label}</strong>
-              <small>{x.note}</small>
-            </button>
-          ))}
-        </div>
-        {currentProvider.custom && (
-          <section className="summary">
-            <h3>Custom gateway settings</h3>
-            <label>
-              Base URL (HTTPS)
-              <input
-                type="url"
-                value={baseURL}
-                placeholder="https://your-gateway.example/v1"
-                onChange={(e) => setBaseURL(e.target.value)}
-                disabled={busy}
-              />
-            </label>
-            <small>
-              Sign in required for custom gateways. Production requires an
-              administrator-approved host. Public IPv4 HTTPS domain only; no
-              localhost, private IP, custom port or redirect. Your selected
-              gateway receives the key and project data.
-            </small>
-            {provider === "custom-openai" ? (
-              <>
-                <label>
-                  API format
-                  <select
-                    value={format}
-                    onChange={(e) => setFormat(e.target.value)}
-                    disabled={busy}
-                  >
-                    <option value="chat">Chat Completions</option>
-                    <option value="responses">Responses</option>
-                  </select>
-                </label>
-                {format === "chat" && (
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={jsonMode}
-                      onChange={(e) => setJsonMode(e.target.checked)}
-                      disabled={busy}
-                    />{" "}
-                    Request JSON mode (if supported)
-                  </label>
-                )}
-              </>
-            ) : (
-              <label>
-                Authentication
-                <select
-                  value={auth}
-                  onChange={(e) => setAuth(e.target.value)}
-                  disabled={busy}
-                >
-                  <option value="key">x-api-key</option>
-                  <option value="bearer">Bearer token</option>
-                </select>
-              </label>
-            )}
-          </section>
-        )}
-        {p.repository && (
-          <label>
-            <input
-              type="checkbox"
-              checked={includeRepo}
-              onChange={(e) => setIncludeRepo(e.target.checked)}
-              disabled={busy}
-            />{" "}
-            Include saved repository inventory in AI request (explicit opt-in)
-          </label>
-        )}
-        <div className="twocol">
-          <label>
-            {currentProvider.label} API key
-            <input
-              type="password"
-              autoComplete="off"
-              value={key}
-              onChange={(e) => setKey(e.target.value)}
-              placeholder={currentProvider.keyHint}
-              disabled={busy}
-            />
-          </label>
-          <label>
-            Model ID
-            <input
-              placeholder={currentProvider.example}
-              value={model}
-              onChange={(e) => setModel(e.target.value)}
-              disabled={busy}
-            />
-          </label>
-        </div>
-        <button
-          disabled={
-            busy ||
-            !key.trim() ||
-            !validModel(provider, model) ||
-            (currentProvider.custom && !baseURL.trim())
-          }
-          onClick={generate}
-        >
-          {busy ? "Generating…" : "Generate with AI ✦"}
-        </button>
-        <small className="providerhint">
-          Model examples are illustrative; check availability in your provider
-          account. Ollama is not available in hosted Vercel mode.
-        </small>
         <button
           disabled={busy}
-          className="ghost"
           onClick={() => {
             if (!replaceBlueprint(starterBlueprint(p), "Manual template"))
               setMsg("Replacement cancelled. Existing blueprint retained.");
           }}
         >
-          Start manual blueprint
+          {tr("Start manual blueprint")}
         </button>
+        <details>
+          <summary>{tr("Optional AI generation and model settings")}</summary>
+          <h2>{tr("Generate a full specification")}</h2>
+          <p>
+            {tr(
+              "Choose your AI provider and an available model. Your project description and key are sent through VibeForge only to the selected provider. Provider charges may apply. Keys are not saved in project data or local storage, and are cleared after each request. Do not submit secrets in project descriptions.",
+            )}
+          </p>
+          <div className="providergrid" role="group" aria-label="AI provider">
+            {providers.map((x) => (
+              <button
+                key={x.id}
+                type="button"
+                aria-pressed={provider === x.id}
+                disabled={busy}
+                className={
+                  provider === x.id
+                    ? "provider-card selected"
+                    : "provider-card ghost"
+                }
+                onClick={() => {
+                  setProvider(x.id);
+                  setModel(
+                    ["openai", "gemini", "rootsys"].includes(x.id)
+                      ? x.example
+                      : "",
+                  );
+                  setKey("");
+                  setBaseURL("");
+                  setMsg("");
+                }}
+              >
+                <strong>{x.label}</strong>
+                <small>{x.note}</small>
+              </button>
+            ))}
+          </div>
+          {currentProvider.custom && (
+            <section className="summary">
+              <h3>{tr("Custom gateway settings")}</h3>
+              <label>
+                Base URL (HTTPS)
+                <input
+                  type="url"
+                  value={baseURL}
+                  placeholder="https://your-gateway.example/v1"
+                  onChange={(e) => setBaseURL(e.target.value)}
+                  disabled={busy}
+                />
+              </label>
+              <small>
+                Sign in required for custom gateways. Production requires an
+                administrator-approved host. Public IPv4 HTTPS domain only; no
+                localhost, private IP, custom port or redirect. Your selected
+                gateway receives the key and project data.
+              </small>
+              {provider === "custom-openai" ? (
+                <>
+                  <label>
+                    API format
+                    <select
+                      value={format}
+                      onChange={(e) => setFormat(e.target.value)}
+                      disabled={busy}
+                    >
+                      <option value="chat">Chat Completions</option>
+                      <option value="responses">Responses</option>
+                    </select>
+                  </label>
+                  {format === "chat" && (
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={jsonMode}
+                        onChange={(e) => setJsonMode(e.target.checked)}
+                        disabled={busy}
+                      />{" "}
+                      Request JSON mode (if supported)
+                    </label>
+                  )}
+                </>
+              ) : (
+                <label>
+                  Authentication
+                  <select
+                    value={auth}
+                    onChange={(e) => setAuth(e.target.value)}
+                    disabled={busy}
+                  >
+                    <option value="key">x-api-key</option>
+                    <option value="bearer">Bearer token</option>
+                  </select>
+                </label>
+              )}
+            </section>
+          )}
+          {p.repository && (
+            <label>
+              <input
+                type="checkbox"
+                checked={includeRepo}
+                onChange={(e) => setIncludeRepo(e.target.checked)}
+                disabled={busy}
+              />{" "}
+              Include saved repository inventory in AI request (explicit opt-in)
+            </label>
+          )}
+          <div className="twocol">
+            {managed ? (
+              <p>
+                Private pilot. Server key only; owner approval and login
+                required.
+              </p>
+            ) : (
+              <label>
+                {currentProvider.label} API key
+                <input
+                  type="password"
+                  autoComplete="off"
+                  value={key}
+                  onChange={(e) => setKey(e.target.value)}
+                  placeholder={currentProvider.keyHint}
+                  disabled={busy}
+                />
+              </label>
+            )}
+            <label>
+              {tr("Model ID")}
+              <input
+                placeholder={currentProvider.example}
+                value={model}
+                onChange={(e) => setModel(e.target.value)}
+                disabled={busy || managed}
+              />
+            </label>
+          </div>
+          {managed && session && (
+            <RootsysStatus key={session.id} session={session} />
+          )}
+          <section className="summary" aria-label="AI model control center">
+            <h3>{tr("AI Model Control Center")}</h3>
+            <p>
+              {modelSummary.provider} · {modelSummary.model || "Select model"}
+            </p>
+            <p>
+              Configuration:{" "}
+              {modelSummary.valid
+                ? "Model ID format accepted"
+                : "Model ID required"}
+              {" · "}
+              {managed
+                ? "Server-managed pilot"
+                : key.trim()
+                  ? "Key entered (memory only)"
+                  : "Key not entered"}
+            </p>
+            <details>
+              <summary>
+                {tr("Preview exact project context sent to provider")}
+              </summary>
+              <pre>{JSON.stringify(modelSummary.context, null, 2)}</pre>
+            </details>
+            {managed && <p>Prompt profile: {ROOTSYS_PROMPT_VERSION}</p>}
+            {routing && (
+              <div>
+                <p>Routing policy: {routing.policy}</p>
+                <p>Context class: {routing.contextClass}</p>
+                <p>Selected model: {routing.model}</p>
+                <p>Requested output limit: {routing.outputLimit}</p>
+                <p>{routing.reason}</p>
+                {routing.evaluationCandidate && (
+                  <p>Evaluation only: {routing.evaluationCandidate}</p>
+                )}
+                <small>No automatic model switching or fallback.</small>
+              </div>
+            )}
+            <small>{modelSummary.notice}</small>
+          </section>
+          <button
+            disabled={
+              busy ||
+              (!managed && !key.trim()) ||
+              !validModel(provider, model) ||
+              (currentProvider.custom && !baseURL.trim())
+            }
+            onClick={generate}
+          >
+            {tr(busy ? "Generating…" : "Generate with AI ✦")}
+          </button>
+          <small className="providerhint">
+            Model examples are illustrative; check availability in your provider
+            account. Ollama is not available in hosted Vercel mode.
+          </small>
+        </details>
         {busy && <div className="loading-track" aria-hidden="true" />}
         <p role="status" aria-live="polite">
           {msg}
         </p>
       </section>
+      <section className="panel" aria-label="AI execution history">
+        <h2>{tr("AI Execution History")}</h2>
+        <p>Last 20 attempts in this Studio view. Not saved or synced.</p>
+        {records.length === 0 && <p>No generation attempts yet.</p>}
+        {records.map((entry, index) => (
+          <div className="summary" key={index}>
+            <strong>{entry.status}</strong>
+            <p>
+              {entry.provider} · {entry.model} · {entry.elapsedMs} ms
+            </p>
+            <small>{entry.at}</small>
+            <p>Total tokens: {entry.usage?.totalTokenCount ?? "Unknown"}</p>
+          </div>
+        ))}
+        <small>
+          Failed attempts may still incur charges. No billing record.
+        </small>
+      </section>
       <Architect key={p.id} project={p} />
       {candidate && (
         <section className="panel studioPanel">
-          <h2>Generated candidate — not applied</h2>
+          <h2>{tr("Generated candidate — not applied")}</h2>
           <BlueprintScore blueprint={candidate.blueprint} />
+          {usage && (
+            <section className="summary" aria-label="Gemini token usage">
+              <h3>Gemini token usage</h3>
+              <p>Input tokens: {usage.promptTokenCount ?? "Unknown"}</p>
+              <p>Output tokens: {usage.candidatesTokenCount ?? "Unknown"}</p>
+              <p>Thinking tokens: {usage.thoughtsTokenCount ?? "Unknown"}</p>
+              <p>Total tokens: {usage.totalTokenCount ?? "Unknown"}</p>
+              <small>Provider-reported usage, not a billing estimate.</small>
+              <GeminiCost usage={usage} />
+            </section>
+          )}
           <p>
             {candidate.blueprint.tasks.length} tasks ·{" "}
             {candidate.blueprint.questions.length} open questions
           </p>
           <details>
-            <summary>Preview specification</summary>
+            <summary>{tr("Preview specification")}</summary>
             {sections.map(([id, label]) => (
               <div key={id}>
                 <h3>{label}</h3>
@@ -463,7 +590,7 @@ export default function Studio({
               }
             }}
           >
-            Apply candidate
+            {tr("Apply candidate")}
           </button>
           <button
             className="ghost"
@@ -501,20 +628,20 @@ export default function Studio({
               ["Approval", p.blueprintApproved ? "Approved" : "Draft"],
             ].map(([l, v]) => (
               <article key={l}>
-                <small>{l}</small>
-                <strong>{v}</strong>
+                <small>{tr(l)}</small>
+                <strong>{typeof v === "string" ? tr(v) : v}</strong>
               </article>
             ))}
           </div>
           <section className="panel">
             <BlueprintScore blueprint={b} />
-            <h2>Decisions and assumptions</h2>
+            <h2>{tr("Decisions and assumptions")}</h2>
             <small>{p.blueprintSource}</small>
-            <h3>Assumptions</h3>
+            <h3>{tr("Assumptions")}</h3>
             {b.assumptions.map((x, i) => (
               <p key={i}>• {x}</p>
             ))}
-            <h3>Open questions</h3>
+            <h3>{tr("Open questions")}</h3>
             {b.questions.map((x, i) => (
               <p key={i}>• {x}</p>
             ))}
@@ -526,7 +653,9 @@ export default function Studio({
                   if (
                     p.blueprintApproved ||
                     confirm(
-                      "I have reviewed documents, assumptions and open questions. Approve this blueprint?",
+                      tr(
+                        "I have reviewed documents, assumptions and open questions. Approve this blueprint?",
+                      ),
                     )
                   )
                     update({ blueprintApproved: !p.blueprintApproved });
@@ -535,14 +664,21 @@ export default function Studio({
                 }
               }}
             >
-              {p.blueprintApproved ? "Reopen approval" : "Approve blueprint"}
+              {tr(
+                p.blueprintApproved ? "Reopen approval" : "Approve blueprint",
+              )}
             </button>
+            {p.blueprintApproved && (
+              <button disabled={busy} onClick={openMission}>
+                {tr("Continue to coding handoff →")}
+              </button>
+            )}
             <button
               disabled={busy}
               className="ghost"
               onClick={() => dl(kit(), "VibeForge-development-kit.md")}
             >
-              Export Markdown kit
+              {tr("Export Markdown kit")}
             </button>
             <button
               disabled={busy}
@@ -576,7 +712,7 @@ export default function Studio({
                 )
               }
             >
-              Export ZIP kit
+              {tr("Export ZIP kit")}
             </button>
             <button
               disabled={busy}
@@ -604,13 +740,13 @@ export default function Studio({
                 )
               }
             >
-              Export JSON
+              {tr("Export JSON")}
             </button>
           </section>
           <section className="panel studioPanel">
-            <h2>Specification documents</h2>
+            <h2>{tr("Specification documents")}</h2>
             <label>
-              Document
+              {tr("Document")}
               <select
                 value={section}
                 onChange={(e) => setSection(e.target.value)}
@@ -628,14 +764,14 @@ export default function Studio({
                 aria-pressed={!reading}
                 onClick={() => setReading(false)}
               >
-                Edit Markdown
+                {tr("Edit Markdown")}
               </button>
               <button
                 className={reading ? "" : "ghost"}
                 aria-pressed={reading}
                 onClick={() => setReading(true)}
               >
-                Reading view
+                {tr("Reading view")}
               </button>
             </div>
             {reading ? (
@@ -654,7 +790,7 @@ export default function Studio({
                     },
                   })
                 }
-                aria-label="Specification document"
+                aria-label={tr("Specification document")}
               />
             )}
             <small>
@@ -666,11 +802,11 @@ export default function Studio({
               className="ghost"
               onClick={() => dl(b.documents[section], section + ".md")}
             >
-              Export document
+              {tr("Export document")}
             </button>
           </section>
           <section className="panel studioPanel">
-            <h2>Dependency-aware task board</h2>
+            <h2>{tr("Dependency-aware task board")}</h2>
             {b.tasks.map((x) => (
               <article className="taskrow" key={x.id}>
                 <div>
@@ -690,7 +826,7 @@ export default function Studio({
                     setReport(evidence[x.id]?.report || "");
                   }}
                 >
-                  Inspect
+                  {tr("Inspect")}
                 </button>
               </article>
             ))}
@@ -701,7 +837,7 @@ export default function Studio({
                 {t.id} — {t.title}
               </h2>
               <p>{t.description}</p>
-              <h3>Acceptance criteria</h3>
+              <h3>{tr("Acceptance criteria")}</h3>
               {t.acceptance.map((a, i) => (
                 <p key={i}>• {a}</p>
               ))}
@@ -718,7 +854,7 @@ export default function Studio({
                   )
                 }
               >
-                Copy coding prompt
+                {tr("Copy coding prompt")}
               </button>
               <button
                 className="ghost"
@@ -730,10 +866,10 @@ export default function Studio({
                   )
                 }
               >
-                Export context
+                {tr("Export context")}
               </button>
               <label>
-                Agent implementation report / test evidence
+                {tr("Agent implementation report / test evidence")}
                 <textarea
                   rows={7}
                   value={report}
@@ -838,5 +974,46 @@ function DocumentReader({ text }) {
         );
       })}
     </article>
+  );
+}
+
+function GeminiCost({ usage }) {
+  const [inputRate, setInputRate] = useState("");
+  const [outputRate, setOutputRate] = useState("");
+  const estimate = estimateGeminiCost(usage, inputRate, outputRate);
+  const costText =
+    estimate === null ? "Unavailable" : "USD " + estimate.toFixed(8);
+  return (
+    <div>
+      <h3>AI Cost Calculator</h3>
+      <p>Enter your own flat USD rates per million tokens for this model.</p>
+      <div className="twocol">
+        <label>
+          Input price (USD per million tokens)
+          <input
+            inputMode="decimal"
+            value={inputRate}
+            maxLength={13}
+            onChange={(event) => setInputRate(event.target.value)}
+          />
+        </label>
+        <label>
+          Output price (USD per million tokens)
+          <input
+            inputMode="decimal"
+            value={outputRate}
+            maxLength={13}
+            onChange={(event) => setOutputRate(event.target.value)}
+          />
+        </label>
+      </div>
+      <p aria-live="polite">Estimated cost: {costText}</p>
+      <small>
+        Flat-rate scenario only. Thinking tokens use the output rate. Missing or
+        inconsistent counts prevent an estimate. Excludes caching discounts,
+        tiers, taxes and other fees. Not a bill or spending limit. Rates and
+        estimates are not saved.
+      </small>
+    </div>
   );
 }

@@ -19,6 +19,10 @@ import Portfolio from "./portfolio.jsx";
 import AgentHub from "./agent-hub.jsx";
 import TemplateCatalog from "./templates.jsx";
 import Team from "./team.jsx";
+import Operations from "./operations.jsx";
+import BackupImport from "./backup-import.jsx";
+import { restoreBackupAsDrafts } from "../lib/backup.mjs";
+import { normalizeLanguage, translate } from "../lib/language.mjs";
 import {
   applyProjectPatch,
   impactOf,
@@ -28,7 +32,11 @@ import {
 import { agents } from "../lib/context.mjs";
 import { stages, makeBrief, makePrompt } from "../lib/planner.mjs";
 import { recoverLocal, validateProject } from "../lib/project-schema.mjs";
-import { refreshSession, recoveryFromFragment } from "../lib/cloud-auth.mjs";
+import {
+  cloudRequest,
+  refreshSession,
+  recoveryFromFragment,
+} from "../lib/cloud-auth.mjs";
 import { restoreSnapshotLocally } from "../lib/workspace.mjs";
 const empty = {
   name: "",
@@ -51,10 +59,16 @@ const nav = [
   ["agents", "◎", "Agent hub"],
   ["mission", "◎", "Mission control"],
   ["quality", "✓", "Quality studio"],
+  ["operations", "▤", "Workspace operations"],
   ["cloud", "☁", "Cloud account"],
   ["team", "◎", "Team collaboration"],
   ["guide", "?", "Help & privacy"],
 ];
+const primaryNav = ["overview", "projects", "new", "studio", "mission"];
+const accountNav = ["cloud", "guide"];
+const advancedNav = nav.filter(
+  (item) => !primaryNav.includes(item[0]) && !accountNav.includes(item[0]),
+);
 const modes = ["Plan", "Build", "Debug", "Audit", "Improve"];
 export default function Home() {
   const [view, setView] = useState("landing"),
@@ -65,7 +79,6 @@ export default function Home() {
     [stage, setStage] = useState("discovery"),
     [mode, setMode] = useState("Plan"),
     [notice, setNotice] = useState(""),
-    [step, setStep] = useState(0),
     [mobile, setMobile] = useState(false),
     [doc, setDoc] = useState(""),
     [session, setSession] = useState(null),
@@ -74,7 +87,18 @@ export default function Home() {
     [recovery, setRecovery] = useState(null),
     [recoveryToken, setRecoveryToken] = useState(null),
     [docBaseline, setDocBaseline] = useState(""),
-    [studioDirty, setStudioDirty] = useState(false);
+    [studioDirty, setStudioDirty] = useState(false),
+    [language, setLanguage] = useState("en");
+  const t = (key) => translate(language, key);
+  const changeLanguage = (value) => {
+    const next = normalizeLanguage(value);
+    setLanguage(next);
+    try {
+      localStorage.setItem("vibeforge-language", next);
+    } catch {
+      setNotice("Language preference could not be saved.");
+    }
+  };
   const mobileDialog = useRef(null);
   const menuButton = useRef(null);
   const mainRegion = useRef(null);
@@ -103,6 +127,13 @@ export default function Home() {
     } catch {
       setRecovery({ raw: null, rejected: 0 });
       setView("guide");
+    }
+    try {
+      setLanguage(
+        normalizeLanguage(localStorage.getItem("vibeforge-language")),
+      );
+    } catch {
+      // Language preference is independent of project recovery.
     }
     const link = recoveryFromFragment(window.location.hash);
     if (link.recognized) {
@@ -161,6 +192,21 @@ export default function Home() {
       clearTimeout(expiry);
     };
   }, [session]);
+  const signOut = async (initiating) => {
+    setSession(null);
+    setNotice("Signed out locally.");
+    try {
+      await cloudRequest(
+        "/auth/v1/logout?scope=local",
+        { method: "POST" },
+        initiating.token,
+      );
+    } catch {
+      setNotice(
+        "Previous session signed out locally. Cloud revocation could not be confirmed.",
+      );
+    }
+  };
   const p = projects.find((x) => x.id === selected);
   // Preserve unsaved editor text when unrelated project fields change.
   /* eslint-disable react-hooks/set-state-in-effect, react-hooks/exhaustive-deps */
@@ -202,7 +248,6 @@ export default function Home() {
       setStudioDirty(false);
       if (view === "new") {
         setDraft(empty);
-        setStep(0);
       }
       if (view === "docs") setDoc(docBaseline);
       setNotice(
@@ -250,7 +295,6 @@ export default function Home() {
     if (!bypass && !canLeave(dirty ? [dirty] : [], window.confirm.bind(window)))
       return false;
     if (view === "new" || v === "new") {
-      setStep(0);
       setDraft(empty);
     }
     if (view === "docs" && doc !== docBaseline) setDoc(docBaseline);
@@ -292,6 +336,20 @@ export default function Home() {
     );
     setProjects(next);
     setSelected(row.id);
+  };
+  const restoreBackup = (raw) => {
+    if (recovery) throw Error("Complete local storage recovery first.");
+    const result = restoreBackupAsDrafts(
+      raw,
+      latestProjects.current,
+      () => crypto.randomUUID(),
+      new Date().toISOString(),
+      (items) => localStorage.setItem("vibeforge-v2", JSON.stringify(items)),
+    );
+    latestProjects.current = result.projects;
+    setProjects(result.projects);
+    if (!selected) setSelected(result.projects[0].id);
+    return result.imported;
   };
   const addRecoveredDraft = (item) => {
     validateProject(item);
@@ -529,68 +587,105 @@ export default function Home() {
       <div className="workspace-id">
         <span className="workspace-icon">VF</span>
         <div>
-          <b>My workspace</b>
-          <small>Personal workspace</small>
+          <b>{t("My workspace")}</b>
+          <small>{t("Personal workspace")}</small>
         </div>
       </div>
-      <nav aria-label="Workspace navigation">
+      <nav aria-label={t("Workspace navigation")}>
         {[
-          ["Workspace", nav.slice(0, 4)],
-          ["Build", nav.slice(4, 11)],
-          ["Verify", nav.slice(11, 13)],
-          ["Account", nav.slice(13)],
-        ].map(([label, items]) => (
+          ["Workspace", primaryNav],
+          ["Account", accountNav],
+        ].map(([label, ids]) => (
           <div className="navgroup" key={label}>
-            <div className="side-label">{label}</div>
-            {items.map((n) => (
-              <button
-                key={n[0]}
-                className={view === n[0] ? "nav active" : "nav"}
-                aria-current={view === n[0] ? "page" : undefined}
-                onClick={() => go(n[0])}
-              >
-                <span aria-hidden="true">{n[1]}</span>
-                {n[2]}
-              </button>
-            ))}
+            <div className="side-label">{t(label)}</div>
+            {ids.map((id) => {
+              const n = nav.find((item) => item[0] === id);
+              return (
+                <button
+                  key={id}
+                  className={view === id ? "nav active" : "nav"}
+                  aria-current={view === id ? "page" : undefined}
+                  onClick={() => go(id)}
+                >
+                  <span aria-hidden="true">{n[1]}</span>
+                  {t(n[2])}
+                </button>
+              );
+            })}
           </div>
         ))}
+        <details
+          className="navgroup"
+          open={advancedNav.some((n) => n[0] === view)}
+        >
+          <summary>{t("Advanced tools")}</summary>
+          {advancedNav.map((n) => (
+            <button
+              key={n[0]}
+              className={view === n[0] ? "nav active" : "nav"}
+              aria-current={view === n[0] ? "page" : undefined}
+              onClick={() => go(n[0])}
+            >
+              <span aria-hidden="true">{n[1]}</span>
+              {t(n[2])}
+            </button>
+          ))}
+        </details>
       </nav>
       <div className="sidebottom">
+        <label>
+          {t("Interface language")}
+          <select
+            value={language}
+            onChange={(event) => changeLanguage(event.target.value)}
+          >
+            <option value="en" lang="en">
+              English
+            </option>
+            <option value="ms" lang="ms">
+              Bahasa Malaysia
+            </option>
+          </select>
+        </label>
+        <p>
+          {t("Some advanced tools and generated content remain in English.")}
+        </p>
         <div className="local">
-          <i /> {session ? "Cloud session active" : "Local-first mode"}
+          <i /> {t(session ? "Cloud session active" : "Local-first mode")}
         </div>
         <p>
-          {session
-            ? "Cloud backups are manual. Local data stays on this browser."
-            : "Local projects stay on this browser. Sign in for cloud snapshots."}
+          {t(
+            session
+              ? "Cloud backups are manual. Local data stays on this browser."
+              : "Local projects stay on this browser. Sign in for cloud snapshots.",
+          )}
         </p>
         <button className="nav" onClick={() => go("landing")}>
-          ↖ &nbsp; Back to website
+          ↖ &nbsp; {t("Back to website")}
         </button>
       </div>
     </>
   );
   return (
-    <div className="shell">
+    <div className="shell" lang={language}>
       <a className="skip-link" href="#main-content">
-        Skip to content
+        {t("Skip to content")}
       </a>
-      <aside className="sidebar" aria-label="Workspace sidebar">
+      <aside className="sidebar" aria-label={t("Workspace sidebar")}>
         {sidebarContent}
       </aside>
       <dialog
         ref={mobileDialog}
         id="mobile-navigation"
         className="mobile-drawer"
-        aria-label="Workspace navigation"
+        aria-label={t("Workspace navigation")}
         onClose={() => {
           setMobile(false);
           menuButton.current?.focus();
         }}
       >
         <button className="ghost drawer-close" onClick={() => setMobile(false)}>
-          Close navigation ×
+          {t("Close navigation")} ×
         </button>
         {sidebarContent}
       </dialog>
@@ -599,7 +694,7 @@ export default function Home() {
           <button
             className="ghost mobile"
             ref={menuButton}
-            aria-label="Toggle navigation"
+            aria-label={t("Toggle navigation")}
             aria-expanded={mobile}
             aria-controls="mobile-navigation"
             onClick={() => setMobile(!mobile)}
@@ -607,21 +702,50 @@ export default function Home() {
             ☰
           </button>
           <span>
-            Workspace <b>/ {nav.find((n) => n[0] === view)?.[2]}</b>
+            {t("Workspace")}{" "}
+            <b>/ {t(nav.find((n) => n[0] === view)?.[2] || "")}</b>
           </span>
           <div className="topactions">
+            <select
+              className="language-switch"
+              aria-label={t("Language")}
+              value={language}
+              onChange={(event) => changeLanguage(event.target.value)}
+            >
+              <option value="en" lang="en">
+                English
+              </option>
+              <option value="ms" lang="ms">
+                Bahasa Malaysia
+              </option>
+            </select>
             <button
               className="ghost accountchip"
               onClick={() => go("cloud")}
-              title={session?.email || "Sign in"}
+              title={session?.email || t("Sign in")}
             >
-              {session ? "● Account" : "Sign in"}
+              {session ? "● " + t("Account") : t("Sign in")}
             </button>
-            <button onClick={() => go("new")}>＋ New project</button>
+            <button onClick={() => go("new")}>＋ {t("New project")}</button>
           </div>
         </header>
         <main
           className="content"
+          lang={
+            [
+              "overview",
+              "projects",
+              "operations",
+              "new",
+              "guide",
+              "repository",
+              "studio",
+              "mission",
+              "cloud",
+            ].includes(view)
+              ? language
+              : "en"
+          }
           id="main-content"
           ref={mainRegion}
           tabIndex={-1}
@@ -635,13 +759,16 @@ export default function Home() {
             <>
               <div className="banner">
                 <div>
-                  <div className="eyebrow">YOUR DEVELOPMENT HQ</div>
-                  <h1>What will you build today?</h1>
+                  <div className="eyebrow">{t("YOUR DEVELOPMENT HQ")}</div>
+                  <h1>{t("What will you build today?")}</h1>
                   <p>
-                    Plan smarter. Give every coding agent the context it
-                    deserves.
+                    {t(
+                      "Plan smarter. Give every coding agent the context it deserves.",
+                    )}
                   </p>
-                  <button onClick={() => go("new")}>Create a project ↗</button>
+                  <button onClick={() => go("new")}>
+                    {t("Create a project ↗")}
+                  </button>
                 </div>
                 <div className="forgegraphic" aria-hidden="true">
                   <div className="forge-ring">
@@ -662,16 +789,16 @@ export default function Home() {
                   ["Cloud", session ? "Signed in" : "Optional"],
                 ].map((s) => (
                   <article key={s[0]}>
-                    <small>{s[0]}</small>
-                    <strong>{s[1]}</strong>
+                    <small>{t(s[0])}</small>
+                    <strong>{typeof s[1] === "string" ? t(s[1]) : s[1]}</strong>
                   </article>
                 ))}
               </div>
-              <DashboardFocus project={p} navigate={go} />
+              <DashboardFocus project={p} navigate={go} language={language} />
               <div className="quickstart">
                 <div>
-                  <span className="eyebrow">GET STARTED</span>
-                  <h2>Choose your next step</h2>
+                  <span className="eyebrow">{t("GET STARTED")}</span>
+                  <h2>{t("Choose your next step")}</h2>
                 </div>
                 {[
                   ["studio", "AI blueprint", "Plan an application"],
@@ -686,14 +813,15 @@ export default function Home() {
                     "Coordinate your coding agent",
                   ],
                   ["quality", "Quality studio", "Review release evidence"],
-                ].map(([id, t, d]) => (
+                ].map(([id, label, d]) => (
                   <button className="ghost" key={id} onClick={() => go(id)}>
-                    <strong>{t} →</strong>
-                    <small>{d}</small>
+                    <strong>{t(label)} →</strong>
+                    <small>{t(d)}</small>
                   </button>
                 ))}
               </div>
               <Portfolio
+                language={language}
                 projects={projects}
                 selected={selected}
                 navigate={navigate}
@@ -702,27 +830,27 @@ export default function Home() {
           )}
           {view === "projects" && (
             <>
-              <div className="eyebrow">PROJECT LIBRARY</div>
-              <h1>My projects</h1>
-              <p>Manage your local project collection.</p>
+              <div className="eyebrow">{t("PROJECT LIBRARY")}</div>
+              <h1>{t("My projects")}</h1>
+              <p>{t("Manage your local project collection.")}</p>
               <div className="filterbar">
                 <label>
-                  Search projects
+                  {t("Search projects")}
                   <input
                     type="search"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Search by name, type or idea…"
+                    placeholder={t("Search by name, type or idea…")}
                   />
                 </label>
                 <label>
-                  Review status
+                  {t("Review status")}
                   <select
                     value={filter}
                     onChange={(e) => setFilter(e.target.value)}
                   >
-                    <option value="all">All projects</option>
-                    <option value="inprogress">In progress</option>
+                    <option value="all">{t("All projects")}</option>
+                    <option value="inprogress">{t("In progress")}</option>
                   </select>
                 </label>
                 <small>
@@ -732,14 +860,18 @@ export default function Home() {
               {!visible.length && (
                 <section className="panel empty">
                   <h2>
-                    {projects.length
-                      ? "No matching projects"
-                      : "No projects yet"}
+                    {t(
+                      projects.length
+                        ? "No matching projects"
+                        : "No projects yet",
+                    )}
                   </h2>
                   <p>
-                    {projects.length
-                      ? "Try a different search or reset the filters."
-                      : "Create a project to start planning."}
+                    {t(
+                      projects.length
+                        ? "Try a different search or reset the filters."
+                        : "Create a project to start planning.",
+                    )}
                   </p>
                   {projects.length ? (
                     <button
@@ -749,17 +881,19 @@ export default function Home() {
                         setFilter("all");
                       }}
                     >
-                      Reset filters
+                      {t("Reset filters")}
                     </button>
                   ) : (
-                    <button onClick={() => go("new")}>Create project</button>
+                    <button onClick={() => go("new")}>
+                      {t("Create project")}
+                    </button>
                   )}
                 </section>
               )}
               <div className="tiles">
                 {visible.map((x) => (
                   <article key={x.id}>
-                    <small>{x.type}</small>
+                    <small>{t(x.type)}</small>
                     <h3>{x.name}</h3>
                     <p>{x.idea.slice(0, 150)}</p>
                     <button
@@ -767,12 +901,12 @@ export default function Home() {
                         navigate("workflow", x.id);
                       }}
                     >
-                      Open →
+                      {t("Open →")}
                     </button>
                     <button
                       className="ghost"
                       onClick={() => {
-                        if (confirm("Delete this local project?")) {
+                        if (confirm(t("Delete this local project?"))) {
                           setProjects((a) => a.filter((y) => y.id !== x.id));
                           if (selected === x.id)
                             setSelected(
@@ -781,13 +915,13 @@ export default function Home() {
                         }
                       }}
                     >
-                      Delete
+                      {t("Delete")}
                     </button>
                   </article>
                 ))}
                 <article>
-                  <h3>New project</h3>
-                  <button onClick={() => go("new")}>＋ Create</button>
+                  <h3>{t("New project")}</h3>
+                  <button onClick={() => go("new")}>{t("＋ Create")}</button>
                 </article>
               </div>
             </>
@@ -801,145 +935,114 @@ export default function Home() {
           )}
           {view === "new" && (
             <>
-              <div className="eyebrow">PROJECT STUDIO</div>
-              <h1>Let&apos;s forge your idea.</h1>
-              <p>Three simple steps to a structured project brief.</p>
+              <div className="eyebrow">{t("QUICK START")}</div>
+              <h1>{t("What do you want to build?")}</h1>
+              <p>
+                {t("Start with an idea. You can change the details later.")}
+              </p>
               <div className="steps">
-                {["Project", "Discovery", "Handoff"].map((s, i) => (
-                  <span
-                    key={s}
-                    aria-current={i === step ? "step" : undefined}
-                    className={i === step ? "current" : ""}
-                  >
-                    {i + 1}. {s}
-                  </span>
-                ))}
+                <span className="current" aria-current="step">
+                  1. {t("Idea")}
+                </span>
+                <span>2. {t("Plan")}</span>
+                <span>3. {t("Build")}</span>
               </div>
-              <section className="panel form">
+              <section className="panel form quickstart-form">
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
-                    if (step < 2) setStep(step + 1);
-                    else create();
+                    create();
                   }}
                 >
-                  {step === 0 && (
-                    <>
-                      <label>
-                        Project name
-                        <input
-                          required
-                          maxLength={200}
-                          value={draft.name}
-                          onChange={(e) => field("name", e.target.value)}
-                          placeholder="e.g. Smart Booking"
-                        />
-                      </label>
-                      <label>
-                        Project type
-                        <select
-                          value={draft.type}
-                          onChange={(e) => field("type", e.target.value)}
-                        >
-                          {[
-                            "Website",
-                            "Web application",
-                            "Mobile application",
-                            "Desktop software",
-                            "SaaS",
-                            "AI agent",
-                            "Game",
-                          ].map((s) => (
-                            <option key={s}>{s}</option>
-                          ))}
-                        </select>
-                      </label>
-                    </>
-                  )}
-                  {step === 1 && (
-                    <>
-                      <label>
-                        What do you want to build?
-                        <textarea
-                          required
-                          rows={7}
-                          maxLength={12000}
-                          value={draft.idea}
-                          onChange={(e) => field("idea", e.target.value)}
-                          placeholder="Describe your idea, business problem and desired features..."
-                        />
-                      </label>
-                      {hasSecret(draft.idea) && (
-                        <div className="summary" role="status">
-                          <p>
-                            Possible credential detected. Your idea is unchanged
-                            unless you choose to redact.
-                          </p>
-                          <button
-                            type="button"
-                            className="ghost"
-                            onClick={() =>
-                              field("idea", redactText(draft.idea))
-                            }
-                          >
-                            Redact recognized secrets
-                          </button>
-                        </div>
+                  <label>
+                    {t("Project name")}
+                    <input
+                      required
+                      maxLength={200}
+                      value={draft.name}
+                      onChange={(e) => field("name", e.target.value)}
+                      placeholder={t("e.g. Smart Booking")}
+                    />
+                  </label>
+                  <label>
+                    {t("What do you want to build?")}
+                    <textarea
+                      required
+                      rows={7}
+                      maxLength={12000}
+                      value={draft.idea}
+                      onChange={(e) => field("idea", e.target.value)}
+                      placeholder={t(
+                        "e.g. A website for customers to book my homestay",
                       )}
-                      <label>
-                        Target users (optional)
-                        <input
-                          maxLength={500}
-                          value={draft.audience}
-                          onChange={(e) => field("audience", e.target.value)}
-                          placeholder="e.g. small business owners"
-                        />
-                      </label>
-                    </>
-                  )}
-                  {step === 2 && (
-                    <>
-                      <label>
-                        Preferred coding agent
-                        <select
-                          value={draft.agent}
-                          onChange={(e) => field("agent", e.target.value)}
-                        >
-                          {agents.map((s) => (
-                            <option key={s}>{s}</option>
-                          ))}
-                        </select>
-                      </label>
-                      <div className="summary">
-                        <h3>{draft.name}</h3>
-                        <p>
-                          {draft.type} · {draft.agent}
-                        </p>
-                        <p>{draft.idea}</p>
-                        <small>
-                          Creates a local project and template-based brief, not
-                          generated AI research.
-                        </small>
-                      </div>
-                    </>
-                  )}
-                  <div className="actions">
-                    {step > 0 && (
+                    />
+                  </label>
+                  {hasSecret(draft.idea) && (
+                    <div className="summary" role="status">
+                      <p>
+                        {t(
+                          "Possible credential detected. Your idea is unchanged unless you choose to redact.",
+                        )}
+                      </p>
                       <button
                         type="button"
                         className="ghost"
-                        onClick={() => setStep(step - 1)}
+                        onClick={() => field("idea", redactText(draft.idea))}
                       >
-                        Back
+                        {t("Redact recognized secrets")}
                       </button>
-                    )}
-                    <button
-                      disabled={
-                        (step === 0 && !draft.name.trim()) ||
-                        (step === 1 && !draft.idea.trim())
-                      }
-                    >
-                      {step === 2 ? "Create project" : "Continue →"}
+                    </div>
+                  )}
+                  <details>
+                    <summary>{t("Optional project settings")}</summary>
+                    <label>
+                      {t("Project type")}
+                      <select
+                        value={draft.type}
+                        onChange={(e) => field("type", e.target.value)}
+                      >
+                        {[
+                          "Website",
+                          "Web application",
+                          "Mobile application",
+                          "Desktop software",
+                          "SaaS",
+                          "AI agent",
+                          "Game",
+                        ].map((s) => (
+                          <option key={s} value={s}>
+                            {t(s)}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      {t("Target users (optional)")}
+                      <input
+                        maxLength={500}
+                        value={draft.audience}
+                        onChange={(e) => field("audience", e.target.value)}
+                        placeholder={t("e.g. small business owners")}
+                      />
+                    </label>
+                    <label>
+                      {t("Preferred coding agent")}
+                      <select
+                        value={draft.agent}
+                        onChange={(e) => field("agent", e.target.value)}
+                      >
+                        {agents.map((s) => (
+                          <option key={s}>{s}</option>
+                        ))}
+                      </select>
+                    </label>
+                  </details>
+                  <p>
+                    {t("Saved in this browser. No account or API key needed.")}
+                  </p>
+                  <div className="actions">
+                    <button disabled={!draft.name.trim() || !draft.idea.trim()}>
+                      {t("Create project")}
                     </button>
                   </div>
                 </form>
@@ -948,19 +1051,22 @@ export default function Home() {
           )}
           {view === "studio" && (
             <Studio
+              language={language}
               session={session}
-              key={p?.id || "none"}
+              key={JSON.stringify([p?.id || "none", session?.id || null])}
               project={p}
               projects={projects}
               selected={selected}
               select={selectProject}
               update={updateActive}
               onDirtyChange={setStudioDirty}
+              openMission={() => go("mission")}
               newProject={() => go("new")}
             />
           )}
           {view === "repository" && (
             <Repository
+              language={language}
               session={session}
               key={p?.id || "none"}
               project={p}
@@ -993,7 +1099,9 @@ export default function Home() {
           )}
           {view === "mission" && (
             <Mission
-              key={p?.id || "none"}
+              language={language}
+              session={session}
+              key={JSON.stringify([p?.id || "none", session?.id || null])}
               project={p}
               projects={projects}
               selected={selected}
@@ -1016,27 +1124,41 @@ export default function Home() {
             />
           )}
           {view === "guide" && (
-            <Guide
-              go={go}
-              projects={projects}
-              exportAll={() =>
-                download(
-                  JSON.stringify(projects, null, 2),
-                  "vibeforge-local-backup.json",
-                  "application/json",
-                )
-              }
-              clearAll={() => {
-                if (
-                  confirm(
-                    "Permanently remove every local project from this browser? Cloud snapshots are not deleted. Export first if needed.",
+            <>
+              <BackupImport onRestore={restoreBackup} recovery={!!recovery} />
+              <Guide
+                language={language}
+                go={go}
+                projects={projects}
+                exportAll={() =>
+                  download(
+                    JSON.stringify(projects, null, 2),
+                    "vibeforge-local-backup.json",
+                    "application/json",
                   )
-                ) {
-                  setProjects([]);
-                  setSelected("");
-                  setNotice("Local projects cleared.");
                 }
-              }}
+                clearAll={() => {
+                  if (
+                    confirm(
+                      t(
+                        "Permanently remove every local project from this browser? Cloud snapshots are not deleted. Export first if needed.",
+                      ),
+                    )
+                  ) {
+                    setProjects([]);
+                    setSelected("");
+                    setNotice("Local projects cleared.");
+                  }
+                }}
+              />
+            </>
+          )}
+          {view === "operations" && (
+            <Operations
+              projects={projects}
+              navigate={navigate}
+              language={language}
+              download={download}
             />
           )}
           {view === "team" && (
@@ -1050,6 +1172,8 @@ export default function Home() {
           )}
           {view === "cloud" && (
             <Cloud
+              language={language}
+              key={session?.id || "signed-out"}
               projects={projects}
               selected={selected}
               setSelected={setSelected}
@@ -1060,6 +1184,7 @@ export default function Home() {
               clearRecovery={() => setRecoveryToken(null)}
               onContinue={() => go("overview")}
               onDraftCopy={addRecoveredDraft}
+              onSignOut={signOut}
             />
           )}
           {["workflow", "docs", "prompt"].includes(view) && (

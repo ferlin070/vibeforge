@@ -72,13 +72,10 @@ test("wizard creates project, manual blueprint approves and exports real files",
 }) => {
   await page.goto("/?view=new");
   await page.getByLabel("Project name").fill("Browser created");
-  await page.getByRole("button", { name: "Continue →", exact: true }).click();
   await page
     .getByLabel("What do you want to build?")
     .fill("Create a booking site");
-  await page.getByLabel("Target users (optional)").fill("Local businesses");
-  await page.getByRole("button", { name: "Continue →", exact: true }).click();
-  await page.getByLabel("Preferred coding agent").selectOption("Codex");
+  await expect(page.getByLabel("Preferred coding agent")).not.toBeVisible();
   await page
     .getByRole("button", { name: "Create project", exact: true })
     .click();
@@ -113,6 +110,12 @@ test("wizard creates project, manual blueprint approves and exports real files",
   await expect(
     page.getByRole("button", { name: "Reopen approval" }),
   ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Continue to coding handoff →" })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Mission Control" }),
+  ).toBeVisible();
 });
 
 test("manual mission handoff and human review unlock next dependency", async ({
@@ -138,8 +141,24 @@ test("manual mission handoff and human review unlock next dependency", async ({
   await expect
     .poll(async () => (await stored(page))[0].evidence["TASK-001"].reviewed)
     .toBe(true);
-  const row = page.locator(".taskrow").filter({ hasText: "TASK-002" });
+  const row = page
+    .getByRole("region", { name: "Mission queue" })
+    .locator(".taskrow")
+    .filter({ hasText: "TASK-002" });
   await expect(row).toContainText("Ready");
+  const coordination = page.getByRole("region", { name: "Agent coordination" });
+  const nextTask = coordination
+    .locator(".taskrow")
+    .filter({ hasText: "TASK-002" });
+  await expect(nextTask).toContainText("Assign role");
+  await nextTask.getByRole("button", { name: "Select task" }).click();
+  await expect(
+    page.getByRole("button", { name: "Save assignment" }),
+  ).toBeEnabled();
+  await page
+    .locator(".sidebar")
+    .getByText("Advanced tools", { exact: true })
+    .click();
   await nav(page, "Context manager").click();
   await expect(
     page.getByRole("heading", { name: "Project memory & handoff" }),
@@ -228,6 +247,7 @@ test("mobile navigation modal, Escape, keyboard focus and layout", async ({
   await expect(dialog).not.toBeVisible();
   await expect(menu).toBeFocused();
   await menu.click();
+  await dialog.getByText("Advanced tools", { exact: true }).click();
   await dialog
     .getByRole("button", { name: "Documentation", exact: true })
     .click();
