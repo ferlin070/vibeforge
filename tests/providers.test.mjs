@@ -139,6 +139,7 @@ test("Rootsys owner-only pilot fails closed and never accepts browser keys", asy
   const env = {
     VERCEL_ENV: "preview",
     ROOTSYS_ENABLED: "true",
+    ROOTSYS_DAILY_OUTPUT_BUDGET: "40000",
     ROOTSYS_OWNER_ID: "fixture-owner",
     ROOTSYS_API_KEY: key,
     NEXT_PUBLIC_SUPABASE_URL: "https://fixture.supabase.co",
